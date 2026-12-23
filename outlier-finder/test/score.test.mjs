@@ -205,6 +205,9 @@ test('own results change the estimates slowly', () => {
   assert.ok(calibrate(results(30, 0)).scale < 0.5);
   assert.equal(calibrate(results(30, -1)).videos, 30); // returned products can cost more than the video earned
   assert.ok(Math.abs(calibrate(results(30, 5)).scale - 0.5) < 1e-9);
+  // Poor results count sooner, because they mean purchases that don't pay
+  assert.ok(0.5 - calibrate(results(20, 0)).scale > 0.3 && calibrate(results(20, 10)).scale - 0.5 < 0.21);
+  assert.equal(calibrate(results(20, 1)).measured, 0.1);
   // One video that earned 200 times its estimate doesn't lift all the others
   assert.ok(calibrate([...results(29, 5), { predicted: 10, actual: 2000 }]).scale < 0.7);
 });

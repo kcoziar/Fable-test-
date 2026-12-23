@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readReport, withBonus } from '../engine/report.js';
+import { readReport, withBonus, oddRate } from '../engine/report.js';
 
 const videos = [
   ['B0TEST0001', { title: 'Acme Cordless Pressure Washer' }],
@@ -58,4 +58,11 @@ test('campaign income shows in the share of the sales', () => {
   // Without the sales nobody can tell
   const old = readReport([['Name', 'ASIN', 'Earnings'], ['Fan', 'B0TEST0003', '$65']]).products.get('B0TEST0003');
   assert.equal(old.sales, null); assert.equal(withBonus(old), false);
+});
+
+test('a bonus on some of the sales shows, too', () => {
+  assert.equal(oddRate({ sales: 9999, earned: 299.97 }), false); // 3%
+  assert.equal(oddRate({ sales: 9999, earned: 449.95 }), true); // 3%, and 10% more on some of them
+  assert.equal(oddRate({ sales: 40, earned: 0.5 }), false); // 1.25%
+  assert.equal(oddRate({ sales: 0, earned: 5 }), false);
 });

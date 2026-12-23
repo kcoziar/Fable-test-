@@ -15,6 +15,9 @@ import { rateKey } from '../engine/rates.js';
 import { guessBrandVideos, cleanBrand, brandFromTitle } from '../engine/parse.js';
 import { pack, dontBuy } from '../engine/pack.js';
 
+// An older check can hold only the first word of a name like “Hotel Chocolat”.
+const brandOf = (brand, full) => (brand && !full?.startsWith(`${brand} `) ? brand : full);
+
 const [checkedFile, cardsFile, date] = process.argv.slice(2);
 if (!checkedFile || !cardsFile || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
   console.error('Usage: node cli/build-data.mjs checked.jsonl cards.json YYYY-MM-DD');
@@ -41,7 +44,7 @@ for (const line of fs.readFileSync(checkedFile, 'utf8').split('\n')) {
     asin: page.asked,
     price: page.price || card.price || null,
     bought: page.bought || card.bought || null,
-    brand: cleanBrand(page.brand) || cleanBrand(card.brand) || brandFromTitle(page.title),
+    brand: brandOf(cleanBrand(page.brand) || cleanBrand(card.brand), brandFromTitle(page.title)),
     brandVideos: page.brandVideos || page.topVideos?.length || guessBrandVideos(page.videoBadge, page.row),
     rateKey: rateKey({ ...page, fallback: card.rate }),
     type: matchType(page.title, types, card.type),

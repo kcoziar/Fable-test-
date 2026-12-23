@@ -32,7 +32,7 @@ So the best sellers are the wrong place to look, and new releases the right one.
 ## How far to trust the numbers
 
 - **The order is worth more than the dollars.** Nobody publishes what share of a product's buyers one video gets. That share is an estimate. With it, a library filmed from the better half of the list earns about what one well-documented creator reports.
-- **Beginners count as half.** That’s a judgment: the few published beginner numbers come to between a fifth and three fifths of that creator’s income per video. Once 20 videos of your own have been live for two months, your results take over.
+- **Beginners count as half.** That’s a judgment: the few published beginner numbers come to between a fifth and three fifths of that creator’s income per video. Once 20 of your videos have been live for two months and you’ve entered what they earned, your results start to count, and more with each new video.
 - **Amounts are averages.** Most videos earn less and a few earn far more.
 - **Nothing here is a promise.** [docs/research.md](docs/research.md) has every source, what is measured, what is a guess and what nobody knows.
 

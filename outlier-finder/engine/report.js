@@ -5,6 +5,8 @@
 // report of its own, which lists campaigns instead of products. Amazon's guides disagree on whether the
 // normal report includes campaign income too, so `withBonus` works it out from the sales.
 
+import { RATES } from './rates.js';
+
 const PAY = /ad fees|advertising fees|earnings|commission|bonus|fees/;
 const plain = (text) => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const amountIn = (cell) => (/[-(−]/.test(cell.replace(/\d.*$/, '')) ? -1 : 1) * (Number(cell.replace(/[^\d.]/g, '')) || 0);
@@ -23,6 +25,9 @@ function columns(row) {
 // Normal rates for videos on Amazon end at 4%, and a campaign adds at least 10%. So a product that earned
 // more than this share of its sales has a campaign bonus in its amount.
 export const withBonus = (p) => p.sales > 0 && p.earned / p.sales > 0.05;
+// A bonus on only some of the sales can stay below that. Then the amount fits none of the normal rates.
+const NORMAL = [...new Set(Object.values(RATES).map((r) => r.onsite))];
+export const oddRate = (p) => p.sales > 0 && p.earned > 0 && !NORMAL.some((rate) => Math.abs(p.earned - rate * p.sales) <= 0.02 + p.earned * 0.03);
 
 // rows: the cells of the file. videos: [[code, { title }], ...], to find products that come without a code.
 // Returns null if this isn't an earnings report. Otherwise

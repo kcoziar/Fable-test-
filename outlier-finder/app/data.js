@@ -29,10 +29,12 @@ export async function load() {
 }
 
 // How your own videos did against what an experienced creator's would have earned.
+// An amount counts up to the day you entered it. What the video earned since then isn't in it.
+export const countedTo = (v) => (v.counted ? Date.parse(`${v.counted}T12:00:00`) : Date.now());
 export function ownResults() {
   const results = [...store.all('videos').values()]
-    .filter((v) => v.liveOn && v.predicted > 0 && v.earned != null && daysSince(v.liveOn) >= 61)
-    .map((v) => resultOf(v));
+    .filter((v) => v.liveOn && v.predicted > 0 && v.earned != null && daysSince(v.liveOn) - daysSince(v.counted || ymd()) >= 61)
+    .map((v) => resultOf(v, countedTo(v)));
   return calibrate(results);
 }
 

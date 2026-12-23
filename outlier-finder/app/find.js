@@ -13,14 +13,14 @@ import { RATES } from '../engine/rates.js';
 import { findAsins } from '../engine/campaigns.js';
 
 const FRESH = 14; // days before a product is worth checking again
-let form = { place: '', many: '20', q: '', min: '', max: '', many2: '20', links: '' };
+let form = { place: '', many: '20', q: '', min: '', max: '', many2: '20', links: '', hand: {} };
 let run = null; // { title, stage, done, total, seen: [asin], failed, note, stop }
 let owned = null; // products read from an order history file
 const tried = new Set(); // products a scan has already looked at
 export const snapshot = () => ({ form, seen: run?.seen || [] });
 
-let jump = null; // a control another screen wants you to land on
-export function openAt(id) { jump = id; location.hash = '#find'; }
+let jump = null; // a control another screen wants you to land on, and maybe a product code for the form there
+export function openAt(id, code) { jump = { id, code }; location.hash = '#find'; }
 
 const best = (p) => (p.free != null ? p.free / p.checked : -1);
 const PLACES_SORTED = [...PLACES].map((p, i) => ({ ...p, id: String(i) })).sort((a, b) => best(b) - best(a));
@@ -33,6 +33,7 @@ export function mount(el, saved) {
     if (!run && saved.seen?.length) run = { title: 'Your last scan', stage: 'done', done: saved.seen.length, total: saved.seen.length, seen: saved.seen, failed: 0 };
   }
   if (!form.place) form.place = PLACES_SORTED[0].id;
+  if (jump?.code) form.hand = { link: jump.code };
   fill(root,
     h('section.band', h('div.lead', h('h1', 'Find more products with free spots'),
       h('p', 'Bestsellers are taken: creators filmed them long ago. The room is in newer products that already sell but that few people have noticed.'))),
@@ -43,7 +44,7 @@ export function mount(el, saved) {
     h('section.wrap', { id: 'find-run' }),
     h('section.wrap.ways', newForm(), searchForm(), linkForm(), orderForm(), handForm()));
   paintRun();
-  if (jump) { const target = $(jump); jump = null; setTimeout(() => { target.closest('.way').scrollIntoView({ block: 'start' }); target.focus({ preventScroll: true }); }); }
+  if (jump) { const target = $(jump.id); jump = null; setTimeout(() => { target.closest('.way').scrollIntoView({ block: 'start' }); target.focus({ preventScroll: true }); }); }
 }
 export function update(what) { if (what === 'found' || what === 'videos' || what === 'prefs') { if (run?.stop && what === 'found') paintSoon(); else paintRun(); } }
 
@@ -144,7 +145,7 @@ function paintOrders(out) {
 const BADGES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 20000, 50000, 100000];
 function handForm() {
   const out = h('div.result');
-  const el = h('form', { onsubmit: (e) => {
+  const el = h('form', { oninput: () => { form.hand = Object.fromEntries(new FormData(el)); }, onsubmit: (e) => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
     const [asin] = findAsins(v.link);
@@ -154,7 +155,7 @@ function handForm() {
       asin, title: v.title.trim(), brand: null, price: Number(v.price), bought: Number(v.bought), rateKey: v.rate, crumbs: [], category: RATES[v.rate].label,
       variants: Number(v.variants) || 1, videoBadge: brand ? creators + 1 : 0, brandVideos: brand ? 1 : 0, row: Array.from({ length: creators }, () => ({ maker: 'influencer' })), returnedBadge: v.returned === 'on', unavailable: false,
     });
-    data.rescore();
+    data.rescore(); form.hand = {};
     fill(out, h('ol.rows', row(data.product(id))), h('p.small', 'It’s in your list now.')); say('It’s in your list now.');
   } },
   h('div.fields',
@@ -162,12 +163,13 @@ function handForm() {
     field('Name', h('input', { name: 'title', id: 'h-title', required: true, maxlength: 120 })),
     field('Price $', h('input', { name: 'price', id: 'h-price', type: 'number', min: 1, step: 0.01, required: true, inputmode: 'decimal' })),
     field('“Bought in past month”', h('select', { name: 'bought', id: 'h-bought' }, BADGES.map((b) => h('option', { value: b }, `${count(b)}+`)))),
-    field('Category', h('select', { name: 'rate', id: 'h-rate', value: 'home' }, Object.entries(RATES).map(([k, r]) => h('option', { value: k }, `${r.label} (${percent(r.onsite, 2)})`)))),
+    field('Category', h('select', { name: 'rate', id: 'h-rate', required: true }, h('option', { value: '' }, 'Choose'), Object.entries(RATES).map(([k, r]) => h('option', { value: k }, `${r.label} (${percent(r.onsite, 2)})`)))),
     field('Sizes and colors', h('input', { name: 'variants', id: 'h-variants', type: 'number', min: 1, value: 1, inputmode: 'numeric' })),
-    field('Does the brand have a video?', h('select', { name: 'brandVideo', id: 'h-brand' }, h('option', { value: 'yes' }, 'Yes'), h('option', { value: 'no' }, 'No')), 'Yes if “Videos” shows under the photos.'),
-    field('Creator videos', h('select', { name: 'creators', id: 'h-creators' }, [0, 1, 2, 3, 4, 5].map((n) => h('option', { value: n }, n === 5 ? '5 or more' : n))), 'Scroll to the row of videos on the page and count those with a creator’s name.')),
+    field('Does the brand have a video?', h('select', { name: 'brandVideo', id: 'h-brand', required: true }, h('option', { value: '' }, 'Choose'), h('option', { value: 'yes' }, 'Yes'), h('option', { value: 'no' }, 'No')), 'Yes if “Videos” shows under the photos.'),
+    field('Creator videos', h('select', { name: 'creators', id: 'h-creators', required: true }, h('option', { value: '' }, 'Choose'), [0, 1, 2, 3, 4, 5].map((n) => h('option', { value: n }, n === 5 ? '5 or more' : n))), 'Scroll to the row of videos on the page and count those with a creator’s name.')),
   h('label.check', { for: 'h-returned' }, h('input', { type: 'checkbox', name: 'returned', id: 'h-returned' }), 'It says “Frequently returned item”'),
   h('button.btn', { type: 'submit' }, 'Work it out'));
+  for (const [k, v] of Object.entries(form.hand)) { if (k === 'returned') el.elements[k].checked = true; else el.elements[k].value = v; }
   return block('Type the numbers in yourself', 'Free, and it needs no connection. Open the product page on Amazon and copy what you see.', el, out);
 }
 

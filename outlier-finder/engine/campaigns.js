@@ -12,7 +12,7 @@ export const TIMING = {
   review: 2, // Amazon's check
   placement: 16, // creators report two to three weeks before a new video settles into a spot
 };
-export const RULES = { shortest: 14, lowBudget: 500, smallestBudget: 5000, lowSlots: 5, noEnd: 90 }; // brands have to put in at least $5,000
+export const RULES = { shortest: 14, lowBudget: 500, enoughToBuy: 1000, smallestBudget: 5000, lowSlots: 5, noEnd: 90 }; // brands have to put in at least $5,000
 const DAY = 86400000;
 
 // Days until the bonus starts to count. `step` is how far your video of it is, `own` that you have the product.
@@ -57,8 +57,14 @@ export function readDate(text) {
   return m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${pad(m)}-${pad(d)}` : null;
 }
 
-const allDates = (text) => (text.match(/\b20\d\d-\d{1,2}-\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/(?:20\d\d|\d\d)\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d\d\b/gi) || [])
-  .map(readDate).filter(Boolean).sort();
+const DATE = String.raw`(?:\b20\d\d-\d{1,2}-\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/(?:20\d\d|\d\d)\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d\d\b)`;
+const allDates = (text) => (text.match(new RegExp(DATE, 'gi')) || []).map(readDate).filter(Boolean).sort();
+// The date after "End date" or "Ends", or the second of "12/14/26 - 3/16/27". A brief can name later dates,
+// so the latest one only counts when nothing says which date is the end.
+const dateAfter = (word, text) => readDate(new RegExp(String.raw`\b${word}s?(?: date| on)?\s*(?:\(edited\))?[\s:–-]*(${DATE})`, 'i').exec(text)?.[1]);
+const range = (text) => new RegExp(String.raw`(${DATE})\s*(?:[-–—]|to|until|through)\s*(${DATE})`, 'i').exec(text) || [];
+const readEnd = (text) => dateAfter('end', text) || readDate(range(text)[2]) || allDates(text).at(-1) || null;
+const readStart = (text) => dateAfter('start', text) || readDate(range(text)[1]);
 
 // What is left of the budget. A total alone doesn't tell, and neither does a percentage or a date nearby.
 const SUM = String.raw`(?![\d,.]+\s*%)(\d[\d,]*(?:\.\d+)?)\s*([km]\b)?`;
@@ -78,15 +84,22 @@ function readBudget(text) {
   return total != null && total < RULES.smallestBudget ? total : null;
 }
 
+// What the brand put in, to see how fast it goes
+const readTotal = (text) => amount(new RegExp(String.raw`(?:campaign|total) budget${AFTER}`, 'i').exec(text));
+
 const PLACES = /(\d{1,4})\s*(?:slots?|spots?|places?)\s*(?:left|open|available|remaining)/i;
 
-// The bonus stands beside a word such as "Commission rate". Other percentages can be a discount
-// on the product or how full the campaign is.
-function readBonus(text) {
+// The bonus is Amazon's "Commission rate", or it stands alone in its cell. Titles, briefs and other columns name
+// percentages, too. Where it isn't clear which one it is, take the lowest.
+const BUDGET_SHARE = /\bbudget(?:\s+(?:still|is|remaining|left|available|used|spent))*\s*[:=–-]?\s*\d{1,3}(?:\.\d+)?\s*%/gi;
+function readBonus(all) {
+  const text = all.replace(BUDGET_SHARE, ' ');
   const inRange = (list) => list.map((m) => Number(m[1])).filter((n) => n >= 1 && n <= 60);
+  const sure = inRange([/commission rate[^\d%]{0,12}(\d{1,2}(?:\.\d+)?)\s*%/i, /(?:^|[\t\n,;|])\s*(\d{1,2}(?:\.\d+)?)\s*%\s*(?=$|[\t\n,;|])/].map((re) => re.exec(text)).filter(Boolean));
+  if (sure.length) return sure[0] / 100;
   const named = inRange([...text.matchAll(/(?:commission|bonus|rate)s?\b[^\d%]{0,30}(\d{1,2}(?:\.\d+)?)\s*%/gi), ...text.matchAll(/\b(\d{1,2}(?:\.\d+)?)\s*%\s*(?:extra\s+)?(?:commission|bonus|rate)/gi)]);
-  const any = named.length ? named : inRange([...text.matchAll(/\b(\d{1,2}(?:\.\d+)?)\s*%(?!\s*(?:off|discount|full|claimed|filled|of|coupon|sav))/gi)]);
-  return any.length ? Math.max(...any) / 100 : null;
+  const any = named.length ? named : inRange([...text.matchAll(/\b(\d{1,2}(?:\.\d+)?)\s*%(?!\s*(?:off|discount|full|claimed|filled|of|coupon|sav|(?:left|remaining|used|spent)\b(?!\s*(?:budget|[$:]))))/gi)]);
+  return any.length ? Math.min(...any) / 100 : null;
 }
 
 // Rows copied from a spreadsheet: put each column's heading in front of its values.
@@ -103,7 +116,21 @@ function nameCells(text) {
 
 // The numbers inside a link's address mean nothing here.
 const withoutLinks = (line) => line.replace(/(?:https?:\/\/|\bwww\.|\bamazon\.com\/)[^\s,;|]+/gi, ' ');
-const saysMore = (text) => /%|\bbudget\b/i.test(text) || allDates(text).length > 0;
+const facts = (text) => [/%/.test(text), /\bbudget\b/i.test(text), allDates(text).length > 0].filter(Boolean).length;
+// a.co and amzn.to links hide the product code, but they still show where a campaign's text ends.
+const SHORT = /\b(?:a\.co|amzn\.(?:to|com)|amzlink\.to)\/\S+/i;
+// The single campaigns in a piece of text: each begins where the first of these fields comes back.
+function campaignsIn(text) {
+  const [first] = [String.raw`start date[\s:]*${DATE}`, String.raw`commission rate[^\d%]{0,12}\d{1,2}(?:\.\d+)?\s*%`]
+    .map((f) => ({ f, at: text.search(new RegExp(f, 'i')) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at);
+  if (!first) return [text];
+  const [before, ...rest] = [text.slice(0, first.at), ...text.slice(first.at).split(new RegExp(`(?=${first.f})`, 'gi'))];
+  return [before + rest[0], ...rest.slice(1)];
+}
+
+// The highest rate pays, unless that campaign is over, full or out of budget.
+const gone = (c, today) => Boolean((c.ends && c.ends < today) || c.slotsLeft === 0 || (c.budgetLeft != null && c.budgetLeft < RULES.lowBudget));
+export const beats = (a, b, today) => (gone(a, today) === gone(b, today) ? (a.bonus || 0) > (b.bonus || 0) : !gone(a, today));
 
 // Some phones paste a whole table as one line. Cut it at the product codes if every piece then has a rate of its own.
 function cutUp(line) {
@@ -124,34 +151,47 @@ function cutUp(line) {
 
 // Text copied from the campaign list, a spreadsheet or your own notes. Each product code belongs to
 // one campaign. Its details stand on the same line, on the lines below it or on the lines above.
-export function parseCampaigns(text) {
-  const lines = nameCells(String(text || '')).split(/\r?\n/).flatMap(cutUp).map((line) => ({ line: withoutLinks(line), asins: findAsins(line) }));
-  const at = lines.flatMap((l, i) => (l.asins.length ? [i] : []));
+export function parseCampaigns(text, { asOf = new Date() } = {}) {
+  const lines = nameCells(String(text || '')).split(/\r?\n/).flatMap(cutUp).map((line) => ({ line: withoutLinks(line).replace(SHORT, ' '), asins: findAsins(line), short: SHORT.test(line) }));
+  const at = lines.flatMap((l, i) => (l.asins.length || l.short ? [i] : []));
   if (!at.length) return [];
   const part = (from, to) => lines.slice(from, to).map((l) => l.line).join('\n');
-  const above = /%/.test(part(0, at[0])) && !/%/.test(part(at.at(-1)));
+  // Details before the first link and after the last one: a campaign has no link. The fuller end belongs to the links.
+  const before = part(0, at[0]); const after = part(at.at(-1));
+  const above = /%/.test(before) && (!/%/.test(after) || facts(before) >= facts(after));
   const blocks = at.map((i, k) => (above ? part(k ? at[k - 1] + 1 : 0, i + 1) : part(i, at[k + 1])));
   // A campaign can have several products: their links stand in a row and the details only once.
-  const share = (k, beside) => { if (!saysMore(blocks[k]) && !saysMore(lines[at[beside]].line)) blocks[k] = blocks[beside]; };
+  const share = (k, beside) => {
+    const between = part(Math.min(at[k], at[beside]) + 1, Math.max(at[k], at[beside])).trim();
+    if (!between && !facts(blocks[k]) && !facts(lines[at[beside]].line)) blocks[k] = blocks[beside];
+  };
   if (above) for (let k = 1; k < at.length; k++) share(k, k - 1); else for (let k = at.length - 2; k >= 0; k--) share(k, k + 1);
-  const seen = new Map();
+  const seen = new Map(); const today = asOf.toLocaleDateString('en-CA');
+  let missed = facts(above ? part(at.at(-1) + 1) : before) > 1 ? 1 : 0; // campaigns without a link that shows a product code
   at.forEach((i, k) => {
-    const block = blocks[k];
+    if (!lines[i].asins.length) { missed++; return; }
+    const found = campaignsIn(blocks[k]); const block = found.at(above ? -1 : 0);
+    missed += found.length - 1;
     const plain = block.replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, '');
     const claimed = /(\d{1,4})\s*(?:of|\/)\s*(\d{3,4})\b/i.exec(plain); const open = PLACES.exec(plain);
     for (const asin of lines[i].asins) {
       const c = {
         asin,
         bonus: readBonus(block),
-        ends: allDates(block).at(-1) || null, // the later of two dates is the end
+        ends: readEnd(block),
         budgetLeft: readBudget(block.replace(PLACES, ' ')),
         slotsLeft: claimed ? Math.max(0, Number(claimed[2]) - Number(claimed[1])) : open ? Number(open[1]) : null,
       };
-      // The same product can be in several campaigns. The highest rate pays, so keep that one.
-      if (!seen.has(asin) || (c.bonus || 0) > (seen.get(asin).bonus || 0)) seen.set(asin, c);
+      const starts = readStart(block); const total = readTotal(block);
+      if (starts > today) c.starts = starts;
+      // The day the budget is empty if creators keep using it at this pace
+      const ran = (asOf - Date.parse(`${starts}T00:00:00`)) / DAY;
+      if (c.budgetLeft != null && total > c.budgetLeft && ran >= 1) c.emptyOn = new Date(asOf.getTime() + (c.budgetLeft / (total - c.budgetLeft)) * ran * DAY).toLocaleDateString('en-CA');
+      // The same product can be in several campaigns, so keep the best one.
+      if (!seen.has(asin) || beats(c, seen.get(asin), today)) seen.set(asin, c);
     }
   });
-  return [...seen.values()];
+  return missed ? Object.assign([...seen.values()], { missed }) : [...seen.values()];
 }
 
 const WHY_NOT = {
@@ -164,13 +204,14 @@ const WHY_NOT = {
 // campaign: { asin, bonus, ends, budgetLeft, slotsLeft, own, step }   s: the product after scoreProduct()
 export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   const days = campaign.ends ? Math.max(0, Math.ceil((Date.parse(`${campaign.ends}T23:59:59`) - asOf.getTime()) / DAY)) : null;
-  const wait = waitFor(campaign); const paidDays = Math.max(0, (days ?? RULES.noEnd) - wait);
+  const begins = campaign.starts ? Math.max(0, Math.ceil((Date.parse(`${campaign.starts}T00:00:00`) - asOf.getTime()) / DAY)) : 0;
+  const ready = waitFor(campaign); const wait = Math.max(ready, begins); const paidDays = Math.max(0, (days ?? RULES.noEnd) - wait);
   const made = ['filmed', 'uploaded', 'live'].includes(campaign.step); const own = Boolean(campaign.own || made || campaign.step === 'ordered');
   const out = { ...campaign, own, made, days, wait, paidDays, reasons: [], verdict: 'check', earn: null };
   const say = (text) => out.reasons.push(text);
   if (!campaign.bonus) say('Add the bonus rate.');
   if (!campaign.ends) say(`No end date, so ${RULES.noEnd} days is assumed. Add the date before you buy anything.`);
-  if (!s?.usable) { say('Price or sales are missing, so this one cannot be scored yet.'); return out; }
+  if (!s?.usable) { say('Price or sales are missing. You can type them in under Find.'); return out; }
   if (!campaign.bonus) return out;
 
   const { year } = ASSUMPTIONS;
@@ -181,8 +222,11 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   out.profit = out.earn.likely - out.cost;
   out.salesToCover = own ? 0 : Math.ceil(s.cost / (out.perSale * (1 - ASSUMPTIONS.returns)));
   out.needed = own ? null : daysNeeded(s, campaign.bonus);
+  if (out.needed) out.needed += wait - ready; // no bonus before it starts
 
   const low = campaign.budgetLeft != null && campaign.budgetLeft < RULES.lowBudget;
+  // Buying takes months to pay off, and all creators share the budget
+  const lasts = campaign.emptyOn ? Math.max(0, Math.ceil((Date.parse(`${campaign.emptyOn}T23:59:59`) - asOf.getTime()) / DAY)) : Infinity;
   if (days === 0) say('It has ended.');
   if (campaign.slotsLeft === 0) say('All places are taken.');
   if (low) say('The budget is nearly used up, so the bonus could stop any day.');
@@ -205,9 +249,11 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   else if (!s.unavailable && hasRoom(s)) {
     if (!out.needed) say(`A ${Math.round(campaign.bonus * 1000) / 10}% bonus doesn’t earn back what the product costs.`);
     else if (days != null && days < out.needed) say(`To earn back what the product costs, it would have to run for ${out.needed} more days. It has ${days} left.`);
+    else if (campaign.budgetLeft < RULES.enoughToBuy && campaign.budgetLeft != null) say('Little of its budget is left, so the bonus could stop before you’ve earned back what the product costs.');
+    else if (lasts < out.needed) say(`At this pace its budget lasts about ${lasts} more days. To earn back what the product costs, you need ${out.needed}.`);
     else { out.verdict = days == null ? 'check' : 'buy'; out.value = out.profit; }
   }
-  if (out.verdict === 'buy') say(`Before you order, check ${campaign.budgetLeft == null ? 'that there’s still budget left and ' : ''}that “Sold by” on the product page names the seller who runs the campaign. Other sellers’ sales pay no bonus.`);
+  if (out.verdict === 'buy') say('Before you order, check that there’s budget left, a creator spot is still free and “Sold by” names the seller who runs the campaign. Other sellers’ sales pay no bonus.');
   return out;
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forecast, pace, lifetime, LEVELS, FADE } from '../engine/plan.js';
-import { parseCampaigns, scoreCampaign, rankCampaigns, daysNeeded, readDate, findAsins } from '../engine/campaigns.js';
+import { forecast, pace, paceToReach, lifetime, LEVELS, FADE } from '../engine/plan.js';
+import { parseCampaigns, scoreCampaign, rankCampaigns, daysNeeded, readDate, findAsins, beats } from '../engine/campaigns.js';
 import { scoreProduct } from '../engine/score.js';
 
 const NOW = new Date('2026-12-23T12:00:00');
@@ -40,6 +40,15 @@ test('pace is the inverse of the settled income', () => {
   assert.ok(FADE > 0 && FADE < 1);
 });
 
+test('the pace for a goal gets there within three years, and one video fewer doesn’t', () => {
+  const input = { boughtPerWeek: 1, costEach: 40 };
+  for (const level of Object.keys(LEVELS)) {
+    const n = paceToReach(30000, input, level);
+    assert.ok(forecast({ ...input, videosPerWeek: n }, level).reached[30000] <= 36);
+    assert.equal(forecast({ ...input, videosPerWeek: n - 1 }, level).reached[30000], null);
+  }
+});
+
 test('finds product codes in links and text', () => {
   assert.deepEqual(findAsins('https://www.amazon.com/Thing/dp/B0TEST0001/ref=x?th=1 and b0test0002'), ['B0TEST0001', 'B0TEST0002']);
   assert.deepEqual(findAsins('amazon.com/gp/product/1234567890?x'), ['1234567890']);
@@ -74,12 +83,12 @@ B0TEST0001 10% ends 2027-08-01`);
 test('reads the details page of a campaign, with the link above or below it', () => {
   const details = (rate, left, ends) => `Commission rate\n${rate}\nCampaign Budget\n$50,000.00\nBudget Remaining\n${left}\nStart date\nDec 1, 2026\nEnd date\n${ends}`;
   const want = [
-    { asin: 'B0TEST0001', bonus: 0.1, ends: '2027-03-31', budgetLeft: 120, slotsLeft: null },
-    { asin: 'B0TEST0002', bonus: 0.2, ends: '2027-07-01', budgetLeft: 900.5, slotsLeft: null },
+    { asin: 'B0TEST0001', bonus: 0.1, ends: '2027-03-31', budgetLeft: 120, slotsLeft: null, emptyOn: '2026-12-23' },
+    { asin: 'B0TEST0002', bonus: 0.2, ends: '2027-07-01', budgetLeft: 900.5, slotsLeft: null, emptyOn: '2026-12-23' },
   ];
   const one = details('10%', '$120.00', 'Mar 31, 2027'); const two = details('20%', '$900.50', 'Jul 1, 2027');
-  assert.deepEqual(parseCampaigns(`B0TEST0001\n${one}\nB0TEST0002\n${two}`), want);
-  assert.deepEqual(parseCampaigns(`${one}\nhttps://www.amazon.com/dp/B0TEST0001\n${two}\nhttps://www.amazon.com/dp/B0TEST0002`), want);
+  assert.deepEqual(parseCampaigns(`B0TEST0001\n${one}\nB0TEST0002\n${two}`, { asOf: NOW }), want);
+  assert.deepEqual(parseCampaigns(`${one}\nhttps://www.amazon.com/dp/B0TEST0001\n${two}\nhttps://www.amazon.com/dp/B0TEST0002`, { asOf: NOW }), want);
   assert.equal(parseCampaigns(`B0TEST0001 ${one.replaceAll('\n', ' ')}`)[0].budgetLeft, 120);
 });
 
@@ -99,6 +108,10 @@ test('a discount or the share of taken places isn’t the bonus', () => {
   assert.equal(parseCampaigns('B0TEST0001 40% off, commission rate 12%, 93% full, 746/800')[0].bonus, 0.12);
   assert.equal(parseCampaigns('B0TEST0001 15% bonus, 93% claimed')[0].bonus, 0.15);
   assert.equal(parseCampaigns('B0TEST0001 93% full')[0].bonus, null);
+  assert.equal(parseCampaigns('B0TEST0001 12% ends Mar 1, 2027 Total budget $50,000 Budget remaining: 2%')[0].bonus, 0.12);
+  assert.equal(parseCampaigns('B0TEST0001\nBudget remaining\n45%')[0].bonus, null);
+  assert.equal(parseCampaigns('B0TEST0001 12% Remaining budget $1.2M until 3/31/2027')[0].bonus, 0.12);
+  assert.equal(parseCampaigns('B0TEST0001 No limit on the budget, 15% bonus, 40% used')[0].bonus, 0.15);
   assert.equal(parseCampaigns('B0TEST0001 746/800 places')[0].slotsLeft, 54);
 });
 
@@ -136,6 +149,33 @@ test('campaigns pasted as one line keep their own numbers', () => {
   assert.deepEqual(read(`${A} ${B} 12% ends Mar 1, 2027, now 15% off`), [[A, 0.12, '2027-03-01', null], [B, 0.12, '2027-03-01', null]], 'one campaign for two products stays one');
 });
 
+test('a campaign never gets the details of another one', () => {
+  const [A, B, C] = ['B0H5YWS7J9', 'B0HH8QPMVC', 'B0H4LFRLMK']; const page = (c) => `https://www.amazon.com/dp/${c}`;
+  const details = (rate, ends, left) => `Commission rate: ${rate}%\nRemaining budget: $${left}\nDates: 12/19/26 - ${ends}`;
+  const read = (...lines) => { const list = parseCampaigns(lines.join('\n'), { asOf: NOW }); return [list.map((c) => [c.asin, c.bonus, c.ends, c.budgetLeft]), list.missed || 0]; };
+  // The last link is a short one without a product code
+  assert.deepEqual(read(details(10, '1/31/27', '30,000'), page(A), details(10, '6/30/27', '100.00'), page(B), details(25, '9/30/27', '48,000'), 'https://amzn.to/4kGx2Qp'),
+    [[[A, 0.1, '2027-01-31', 30000], [B, 0.1, '2027-06-30', 100]], 1]);
+  // The second one has only its name
+  assert.deepEqual(read(page(A), details(20, '6/30/27', '9,000'), 'Acme bed frame', page(C)), [[[A, 0.2, '2027-06-30', 9000], [C, null, null, null]], 0]);
+});
+
+test('titles, briefs and other columns don’t change the rate or the end', () => {
+  const read = (...lines) => parseCampaigns(['https://www.amazon.com/dp/B0TEST0001', ...lines].join('\n'), { asOf: NOW })[0];
+  const page = ['20% Commission on Acme Washers', 'Start date', 'Dec 17, 2026', 'End date', 'Jan 31, 2027', 'Commission rate', '10%', 'Campaign budget', '$19,000.00'];
+  assert.equal(read(...page).bonus, 0.1);
+  const brief = read(...page, 'Our top creators get an extra bonus of 30%. Please keep your video online until December 31, 2027.');
+  assert.deepEqual([brief.bonus, brief.ends], [0.1, '2027-01-31']);
+  assert.deepEqual(parseCampaigns('ASIN\tCommission rate\tConversion rate\nB0TEST0001\t10%\t17%\nB0TEST0002\t10%\t22%', { asOf: NOW }).map((c) => c.bonus), [0.1, 0.1]);
+});
+
+test('a product in two campaigns keeps the one that still pays', () => {
+  const [low, high] = ['Commission rate 10% End date Jun 30, 2027 Budget remaining $37,411.30', 'Commission rate 20% End date Jun 30, 2027 Budget remaining $14.00'];
+  for (const [a, b] of [[low, high], [high, low]]) assert.equal(parseCampaigns(`B0TEST0001 ${a}\nB0TEST0001 ${b}`, { asOf: NOW })[0].bonus, 0.1);
+  assert.equal(beats({ bonus: 0.1 }, { bonus: 0.2, ends: '2026-12-18' }, '2026-12-23'), true);
+  assert.equal(beats({ bonus: 0.1 }, { bonus: 0.2, ends: '2027-12-18' }, '2026-12-23'), false);
+});
+
 test('only what is left of the budget counts, not the total, a date or a percentage', () => {
   const left = (text) => parseCampaigns(`https://www.amazon.com/dp/B0TEST0001\nCommission rate 12%\n${text}`)[0].budgetLeft;
   for (const [text, want] of [
@@ -159,6 +199,21 @@ test('buying needs a campaign that runs long enough', () => {
   assert.equal(campaign({ ends: null }).verdict, 'check', 'no end date, no purchase');
 });
 
+test('no purchase for a bonus that starts too late or whose budget won’t last', () => {
+  assert.equal(campaign().verdict, 'buy');
+  const late = campaign({ starts: '2027-06-01' });
+  assert.equal(late.verdict, 'accept');
+  assert.ok(late.paidDays <= 30 && late.earn.likely < campaign().earn.likely);
+  assert.match(campaign({ budgetLeft: 900 }).reasons.join(' '), /Little of its budget is left/);
+  // $3,520 of $5,000 used in 13 days
+  const [fast] = parseCampaigns('B0TEST0001 Start date Dec 10, 2026 End date Jun 30, 2027 Commission rate 12% Campaign budget $5,000.00 Budget remaining $1,480.00', { asOf: NOW });
+  assert.equal(fast.emptyOn, '2026-12-29');
+  assert.equal(campaign(fast).verdict, 'accept');
+  assert.match(campaign(fast).reasons.join(' '), /At this pace its budget lasts about 7 more days/);
+  const [slow] = parseCampaigns('B0TEST0001 Start date Oct 20, 2026 End date Jun 30, 2027 Commission rate 12% Campaign budget $50,000.00 Budget remaining $37,411.30', { asOf: NOW });
+  assert.equal(campaign(slow).verdict, 'buy');
+});
+
 test('no purchase without a free spot, or when something speaks against it', () => {
   const six = Array.from({ length: 6 }, () => ({ maker: 'influencer', seconds: 60, uploaded: '2026-03-01' }));
   const judge = (over) => scoreCampaign({ asin: 'B0TEST0001', bonus: 0.3, ends: '2027-12-01' }, scoreProduct({ asin: 'B0TEST0001', title: 'Acme washer', price: 100, bought: 8000, productGroup: 'home', variants: 1, videoBadge: 2, brandVideos: 1, row: six.slice(0, 1), ...over }, { asOf: NOW }), { asOf: NOW });
@@ -166,7 +221,7 @@ test('no purchase without a free spot, or when something speaks against it', () 
   assert.equal(judge({ row: six, videoBadge: 7 }).verdict, 'accept');
   assert.equal(judge({ dontBuy: 'woot' }).verdict, 'accept');
   assert.match(judge({ dontBuy: 'woot' }).reasons.join(' '), /Woot/);
-  assert.match(judge({}).reasons.join(' '), /still budget left and that “Sold by” on the product page names the seller who runs the campaign/);
+  assert.match(judge({}).reasons.join(' '), /there’s budget left, a creator spot is still free and “Sold by” names the seller who runs the campaign/);
   assert.equal(judge({ unavailable: true }).verdict, 'accept');
   assert.equal(judge({ returnedBadge: true }).verdict, 'skip');
   assert.equal(judge({ brand: 'Apple' }).verdict, 'skip');

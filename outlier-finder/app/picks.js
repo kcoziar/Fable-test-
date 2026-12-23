@@ -19,17 +19,17 @@ const STAGES = [
     text: () => 'First join the Amazon Influencer Program. Then upload three videos about things you own and sign up for onsite commissions, Amazon’s pay for videos on its product pages. Don’t buy anything yet. For these three it doesn’t matter whether a spot is free, and anything at home that Amazon sells will do.' },
   { id: 'approved', label: 'Approved, no campaigns yet', small: 'Film what you own, best first', show: 'own', sort: 'base', orders: true,
     title: 'Film what you own, best first',
-    text: () => 'Brand campaigns open once you’ve had $1 in shipped sales or 100 link clicks in a quarter. Until then keep your spending low and get many videos live.' },
+    text: () => 'Brand campaigns open after a quarter with $1 in shipped sales or 100 link clicks, and new creators find few of them at first. So buy nothing to film yet, and get many videos live.' },
   { id: 'campaigns', label: 'I can join campaigns', small: 'Buy and film', show: 'worth', sort: 'gain',
     title: 'Accept a campaign, then buy one of these',
-    text: () => `In Associates Central, open Promotions, then Creator Connections, and search for the brand. Accept a campaign that pays 10% or more and paste it on the Campaigns page. Order the product only if the answer there is “Accept, then buy it”.${howMuchLonger()}` },
+    text: () => `Start with brands you’ve filmed: those campaigns cost you nothing. In Associates Central, open Promotions, then Creator Connections, and search for the brand. Paste its campaign on the Campaigns page, and order the product only if the answer is “Accept, then buy it”.${howMuchLonger()}` },
 ];
 
 // How long campaigns for the products worth buying usually have to run
 function howMuchLonger() {
   const months = (bonus) => { const all = data.list.filter(worth).map((s) => daysNeeded(s, bonus)).filter(Boolean).sort((a, b) => a - b); return Math.round(all[all.length >> 1] / 30); };
   const ten = months(0.1); const twenty = months(0.2);
-  return ten && twenty ? ` At 10% most campaigns must still run for about ${plural(ten, 'month')} to earn back what you pay, at 20% about ${plural(twenty, 'month')}.` : '';
+  return ten && twenty ? ` At 10% most campaigns must still run for about ${plural(ten, 'month')} to pay off.` : '';
 }
 
 const SHOW = [['worth', 'Worth buying'], ['bonus', 'Worth buying at 20%'], ['own', 'Worth filming if you have it'], ['skip', 'Not worth filming'], ['all', 'Everything'], ['hidden', 'Hidden']];
@@ -57,7 +57,7 @@ const atTwenty = (s) => worth(s) || (s.verdict === 'own' && fromBonus(s) && s.ne
 
 function matching(show = state.show) {
   const hidden = new Set(store.prefs().hidden);
-  const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = state.q.toLowerCase().split(/\s+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w)); // “toasters” finds a toaster
   return data.list.filter((s) => {
     if (show === 'hidden') { if (!hidden.has(s.asin)) return false; } else if (hidden.has(s.asin)) return false;
     if (show === 'worth' && !worth(s)) return false;
@@ -115,18 +115,19 @@ function paintTop() {
   fill($('picks-top'),
     h('div.lead',
       h('h1', now ? now.title : `${free} products with room for your video`),
-      h('p', now ? now.text() : `They sell, and still have a free creator spot. With a 10% campaign, ${data.list.filter(worth).length} of them are worth buying to film. Don’t order anything yet: first say where you are, and the list and the advice will follow.`),
+      h('p', now ? now.text() : `They sell, and still have a free creator spot. Amazon pays you when shoppers watch your video and buy. Don’t order anything yet: first say where you are, and the list and the advice will follow.`),
       now?.id === 'start' ? h('p', h('a', { href: '#guide' }, 'How to get approved, step by step')) : null,
       now?.orders ? button('Check what you’ve bought on Amazon', () => openAt('order-file')) : null),
     h('figure.gallery', spots({ state: 'open', taken: 3 }, 2.1),
       h('figcaption', 'Amazon shows up to five creator videos beside a product’s photos. Orange means nobody has taken that spot yet.')),
-    h('div.stages', { role: 'group', 'aria-labelledby': 'stage-ask' }, h('p', { id: 'stage-ask' }, 'Where are you with the Amazon Influencer Program?'), STAGES.map((x) => h('button', { type: 'button', id: `stage-${x.id}`, 'aria-pressed': x === now ? 'true' : 'false', onclick: () => choose(x) }, h('b', x.label), h('small', x.small)))));
+    h('div.stages', { role: 'group', 'aria-labelledby': 'stage-ask' }, h('p', { id: 'stage-ask' }, 'Are you approved for Amazon’s onsite commissions?'), STAGES.map((x) => h('button', { type: 'button', id: `stage-${x.id}`, 'aria-pressed': x === now ? 'true' : 'false', onclick: () => choose(x) }, h('b', x.label), h('small', x.small)))));
 }
 
 function paintControls() {
   const set = (key) => (value) => { state[key] = value; state.shown = PAGE; paintList(); say($('picks-list').querySelector('h2').textContent); };
-  const box = h('details.filter-box', h('summary', 'Filter and order'), h('div.filters',
-      field('Find', h('input', { type: 'search', id: 'pick-q', value: state.q, placeholder: 'Product or brand', oninput: (e) => set('q')(e.target.value) })),
+  const narrow = window.innerWidth <= 860; // there the box is closed, and the search has to be in sight
+  const find = field('Search this list', h('input', { type: 'search', id: 'pick-q', value: state.q, placeholder: 'Product or brand', oninput: (e) => set('q')(e.target.value) }));
+  const box = h('details.filter-box', h('summary', 'Filter and order'), h('div.filters', narrow ? null : find,
       field('Show', select('pick-show', SHOW, state.show, (v) => {
         // Each of these lists has an order that suits it
         state.sort = { worth: 'gain', bonus: 'needs', own: 'base' }[v] || state.sort; $('pick-sort').value = state.sort;
@@ -137,8 +138,8 @@ function paintControls() {
       field('Season', select('pick-time', TIMES, state.time, set('time'))),
       field('Order', select('pick-sort', SORTS, state.sort, set('sort')))),
     check('pick-free', 'Only with a free spot', state.free, set('free')), check('pick-small', 'Leave out big items', state.small, set('small')));
-  box.open = window.innerWidth > 860 || Boolean(state.q || state.room || state.max || state.time || state.free || state.small);
-  fill($('picks-controls'), box,
+  box.open = !narrow || Boolean(state.room || state.max || state.time || state.free || state.small);
+  fill($('picks-controls'), narrow ? find : null, box,
     h('div', { id: 'pick-budget' }),
     h('div', { id: 'budget-out' }));
   paintBudget();
@@ -172,7 +173,7 @@ function paintSpend(out) {
   fill(out, h('div.shopping',
     h('h2', `${plural(best.list.length, 'product')} for ${price(Math.round(best.price))} with sales tax`),
     h('p', `If every one of them has a 10% campaign for six months, that should leave about ${money(best.net)} after a year: ${money(best.earn)} in commissions plus ${money(best.resale)} from reselling them, less what you paid. Treat it as a best case.`),
-    h('p', 'A few will earn most of it and some nothing. So start with one, and buy more once Creator Connections shows income from it.'),
+    h('p', 'Most may lose money and a few earn a lot. So start with one, and buy more once the report inside Creator Connections shows income from it.'),
     h('ol.rows', best.list.map((s) => row(s, { main: 'gain' })))));
 }
 
@@ -188,9 +189,9 @@ function paintList() {
   canDownload().then((ok) => { download.hidden = !ok; });
   fill(box,
     h('div.listhead', h('h2', plural(items.length, 'product')), h('small', `Read from Amazon on ${shortDate(data.summary.date)}`), download),
-    h('p.small', `The amounts are averages for one ${data.ownResults().ready ? 'video, based on your own results' : 'video by a beginner'}. Most videos earn less and a few earn far more, so use them to compare products.${main === 'gain' ? ` Profit is what’s left in a year after you buy the product, pay sales tax and resell it for about ${percent(store.prefs().resale)} of its price, with a campaign that lasts six months. Things few people buy used count as worth nothing afterward.` : ''}`),
+    h('p.small', `The amounts are averages for one ${data.ownResults().ready ? 'video, based partly on your own results' : 'video by a beginner'}. Most videos earn less and a few earn far more, so use them to compare products.${main === 'gain' ? ` Profit is what’s left in a year after you buy the product, pay sales tax and resell it for about ${percent(store.prefs().resale)} of its price, with a campaign that lasts six months. Things few people buy used count as worth nothing afterward.` : ''}`),
     items.length ? h('ol.rows', shown.map((s) => row(s, { main })))
-      : h('p.empty', state.show === 'hidden' && !store.prefs().hidden.length ? 'You haven’t hidden anything.' : 'Nothing matches. Remove a filter or search for something else.'),
+      : h('p.empty', state.show === 'hidden' && !store.prefs().hidden.length ? 'You haven’t hidden anything.' : state.q && !matching('all').length ? 'Nothing matches. Remove a filter or type it in under Find.' : 'Nothing matches. Remove a filter or search for something else.', state.q && !matching('all').length ? button('Type it in yourself', () => openAt('h-link')) : null),
     items.length > shown.length ? button(`Show ${Math.min(PAGE, items.length - shown.length)} more`, () => { const from = state.shown; state.shown += PAGE; paintList(); box.querySelectorAll('.row .open')[from]?.focus({ preventScroll: true }); }, 'more') : elsewhere(items.length));
 }
 

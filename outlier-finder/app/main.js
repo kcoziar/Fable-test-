@@ -43,8 +43,14 @@ store.onChange((what) => {
   if (what === 'videos') document.querySelector('#sheet .btn.save')?.repaint?.();
 });
 
+// A phone may reload the page while you copy numbers from Amazon
+const typed = () => { try { return JSON.parse(sessionStorage.getItem('typed')); } catch { return null; } };
+const keepTyped = () => { try { sessionStorage.setItem('typed', JSON.stringify({ ...kept, ...(tab ? { [tab]: TABS[tab].snapshot() } : {}) })); } catch { /* not kept then */ } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepTyped(); });
+window.addEventListener('pagehide', keepTyped);
+
 async function start(saved) {
-  Object.assign(kept, saved?.kept);
+  Object.assign(kept, saved?.kept || typed());
   setupSheet();
   store.connect();
   try { await data.load(); } catch {

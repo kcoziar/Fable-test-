@@ -7,7 +7,8 @@ import * as store from './store.js';
 import * as data from './data.js';
 import { openProduct, saveVideo, setBonus, withLive, spots, spotWords, fromBonus } from './product.js';
 import { checkPage, COST } from './scan.js';
-import { parseCampaigns, scoreCampaign, rankCampaigns } from '../engine/campaigns.js';
+import { openAt } from './find.js';
+import { parseCampaigns, scoreCampaign, rankCampaigns, beats } from '../engine/campaigns.js';
 
 let form = { text: '' };
 export const snapshot = () => form;
@@ -35,10 +36,11 @@ function keepAll(list) {
   let kept = 0;
   for (const { asin, ...details } of list) {
     const news = Object.fromEntries(Object.entries(details).filter(([, v]) => v != null)); const old = store.get('campaigns', asin);
-    if (old && !over(old) && old.bonus > (news.bonus || old.bonus)) { kept++; continue; }
     // The same campaign with newer details, or another one that you haven't accepted yet?
     const same = old && (news.bonus ?? old.bonus) === old.bonus && (!old.ends || (news.ends ?? old.ends) === old.ends);
-    store.change('campaigns', asin, () => ({ own: false, ...(same ? old : { own: old?.own || false }), ...news, added: old?.added || Date.now() }));
+    if (old && !same && beats(old, { bonus: old.bonus, ...news }, ymd())) { kept++; continue; }
+    const known = same ? { ...old, ...(news.budgetLeft != null ? { emptyOn: undefined } : {}) } : { own: old?.own || false };
+    store.change('campaigns', asin, () => ({ own: false, ...known, ...news, added: old?.added || Date.now() }));
     if (same && old.accepted) setBonus(asin, store.get('campaigns', asin));
   }
   return kept;
@@ -53,14 +55,15 @@ function pasteForm() {
     const list = parseCampaigns(form.text);
     if (!list.length) { toast(NO_CODE); return; }
     const kept = keepAll(list); const added = list.length - kept;
-    form.text = ''; box.value = '';
-    toast([added && `${plural(added, 'campaign')} added.`, kept && `${kept === 1 ? 'One was' : `${kept} were`} left out because you already have a better one for that product.`].filter(Boolean).join(' '));
+    if (!list.missed) { form.text = ''; box.value = ''; }
+    toast([added && `${plural(added, 'campaign')} added.`, kept && `${kept === 1 ? 'One was' : `${kept} were`} left out because you already have a better one for that product.`, list.missed && NO_LINK].filter(Boolean).join(' '));
     $('campaign-list').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } },
   h('h2', 'Paste campaigns'),
   h('p', 'Amazon’s campaign list doesn’t show product codes. Open “View details” for a campaign, copy that text and put the link to its product under it, or all the links if it has several. Do the same for as many campaigns as you like. Rows from a spreadsheet work, too.'),
   field('Campaigns', box, 'The bonus, the end date and the budget that’s left are picked up. Nothing is sent to Amazon.'), go);
 }
+const NO_LINK = 'A campaign here has no link the app can read. Open its product page and paste the address you see there under it.';
 const NO_CODE = 'No product code found. Put the link to each product under its campaign, or its code, such as B0ABCD1234. The code is in the product details on its page, next to “ASIN”.';
 
 // Campaigns can be searched by brand, so start with the brands that make the best products in the list.
@@ -85,7 +88,7 @@ function paintList() {
   if (!list.length && !store.isReady('campaigns')) { fill(box, h('p.empty', 'Your saved campaigns haven’t loaded yet.')); return; }
   if (!list.length) {
     fill(box, h('div.empty', h('h2', 'No campaigns yet'),
-      h('p', 'Can’t see any in your Amazon account? They open once you’ve had $1 in shipped sales or 100 link clicks in a quarter. The guide explains the quickest way there.'), h('p', h('a', { href: '#guide' }, 'Open the guide'))));
+      h('p', 'Can’t see any in your Amazon account? They open after a quarter with $1 in shipped sales or 100 link clicks, and new creators find few of them at first. The guide explains the quickest way in.'), h('p', h('a', { href: '#guide' }, 'Open the guide'))));
     return;
   }
   const ended = list.filter((c) => c.days === 0);
@@ -116,8 +119,9 @@ function line(c) {
         s ? h('button.linklike', { type: 'button', onclick: () => openProduct(c.asin) }, s.title || c.asin) : h('b', c.asin),
         h('small', facts.filter(Boolean).join(' · ')),
         h('small.note', c.reasons.join(' '))),
-      c.earn && c.verdict !== 'skip' ? h('span.money', h('b', money(c.value)), h('small', c.verdict === 'accept' ? 'in a year, if you can borrow it' : c.own ? 'in a year' : 'in a year, after its cost')) : h('span.money')),
+      c.earn && c.verdict !== 'skip' ? h('span.money', h('b', money(c.value)), h('small', c.verdict === 'accept' ? 'in a year, if you can borrow it' : c.own ? 'in a year' : 'average profit in a year')) : h('span.money')),
     h('div.actions',
+      s ? null : button('Type it in', () => openAt('h-title', c.asin), 'small'),
       s ? null : button(`Check product (${COST.page} credit)`, (e) => withLive(() => look(c.asin, e.target)), 'small'),
       button('Edit', () => edit(c), 'small'),
       c.accepted || (s?.usable && c.bonus && c.verdict !== 'skip') ? button(c.accepted ? 'Accepted' : 'I’ve accepted it', () => accept(c), 'small.done', { 'aria-pressed': c.accepted ? 'true' : 'false' }) : null));
@@ -138,7 +142,7 @@ function edit(c) {
     body: h('form', { id: 'camp-edit', onsubmit: (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(e.target)); const number = (x) => (x === '' || x == null ? null : Number(x));
-      store.change('campaigns', c.asin, (old) => ({ ...old, bonus: v.bonus ? Number(v.bonus) / 100 : null, ends: v.ends || null, budgetLeft: number(v.budget), slotsLeft: number(v.slots), own: v.own === 'on' }));
+      store.change('campaigns', c.asin, (old) => ({ ...old, bonus: v.bonus ? Number(v.bonus) / 100 : null, ends: v.ends || null, budgetLeft: number(v.budget), slotsLeft: number(v.slots), own: v.own === 'on', emptyOn: number(v.budget) === (c.budgetLeft ?? null) ? old?.emptyOn : undefined }));
       if (c.accepted) setBonus(c.asin, v.bonus ? store.get('campaigns', c.asin) : null);
       closeSheet();
     } },

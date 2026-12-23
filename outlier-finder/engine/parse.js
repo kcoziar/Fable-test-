@@ -210,7 +210,7 @@ export function cleanBrand(byline) {
 }
 
 // Big brands show a logo where the brand name would be. Their titles start with the name.
-const LONG_BRANDS = /^(Philips Hue|Solo Stove|Instant Pot|GE Profile|Signature Design by Ashley|EF ECOFLOW|CHEF iQ|Amazon Basics|Hamilton Beach|Black Decker|Sharper Image)\b/i;
+const LONG_BRANDS = /^(Philips Hue|Solo Stove|Hotel Chocolat|Instant Pot|GE Profile|Signature Design by Ashley|EF ECOFLOW|CHEF iQ|Amazon Basics|Hamilton Beach|Black Decker|Sharper Image)\b/i;
 const PLAIN_WORDS = /^(water|air|gas|solar|small|large|extra|mini|big|new|upgraded|portable|cordless|wireless|electric|digital|smart|automatic|rechargeable|adjustable|folding|foldable|heavy|outdoor|indoor|garden|kitchen|queen|king|twin|full|led|set|pack|kids|dog|cat|pet|men|women|baby|car|home|office)$/i;
 export function brandFromTitle(title) {
   const text = (title || '').replace(/[®™©]/g, '').trim();

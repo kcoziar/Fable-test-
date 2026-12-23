@@ -287,8 +287,9 @@ export function calibrate(results) {
   if (used.length < CALIBRATE_FROM) return { scale: start, videos: used.length, ready: false };
   const actual = used.reduce((t, r) => t + Math.min(r.actual, LUCKY * r.predicted), 0);
   const predicted = used.reduce((t, r) => t + r.predicted, 0);
-  // Stay near the start while there are few videos.
-  const trust = used.length / (used.length + 30);
-  const scale = Math.min(5, Math.max(0.05, start + (actual / predicted - start) * trust));
-  return { scale, videos: used.length, ready: true };
+  // Stay near the start while there are few videos, but believe poor results sooner: they mean purchases that don't pay.
+  const measured = actual / predicted;
+  const trust = used.length / (used.length + (measured < start ? 10 : 30));
+  const scale = Math.min(5, Math.max(0.05, start + (measured - start) * trust));
+  return { scale, measured, videos: used.length, ready: true };
 }

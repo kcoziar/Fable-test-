@@ -52,15 +52,21 @@ export function forecast({
 
 // First month in which the yearly average (or the average so far) passes each goal, so that one
 // good December does not count as having arrived.
+const average = (rows, i) => {
+  const part = rows.slice(Math.max(0, i - 11), i + 1);
+  return part.reduce((t, r) => t + r.profit, 0) / part.length;
+};
 function reached(rows) {
-  const average = (i) => {
-    const part = rows.slice(Math.max(0, i - 11), i + 1);
-    return part.reduce((t, r) => t + r.profit, 0) / part.length;
-  };
   return Object.fromEntries(GOALS.map((goal) => {
-    const i = rows.findIndex((_, k) => k >= 2 && average(k) >= goal);
+    const i = rows.findIndex((_, k) => k >= 2 && average(rows, k) >= goal);
     return [goal, i < 0 ? null : i + 1];
   }));
+}
+
+// Videos a week that pass `goal` within the forecast, by the same yearly average. Income grows in step with them.
+export function paceToReach(goal, input, level) {
+  const { spend } = forecast(input, level); const { rows } = forecast({ ...input, videosPerWeek: 1, boughtPerWeek: 0 }, level);
+  return Math.ceil((goal + spend) / Math.max(...rows.map((_, i) => (i < 2 ? 0 : average(rows, i)))));
 }
 
 // What one video brings in over its life, and the videos a week that hold an income steady.

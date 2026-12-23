@@ -8,7 +8,7 @@ import * as store from './store.js';
 import * as data from './data.js';
 import { openProduct } from './product.js';
 import { CALIBRATE_FROM } from '../engine/score.js';
-import { readReport, withBonus } from '../engine/report.js';
+import { readReport, withBonus, oddRate } from '../engine/report.js';
 
 const STEPS = [['film', 'To film'], ['ordered', 'Ordered'], ['filmed', 'Filmed'], ['uploaded', 'Uploaded'], ['live', 'Live on Amazon']];
 const ORDER = Object.fromEntries(STEPS.map(([k], i) => [k, i]));
@@ -40,20 +40,21 @@ function paintTop() {
   const list = [...store.all('videos').values()];
   const live = list.filter((v) => v.status === 'live');
   const earned = list.reduce((t, v) => t + total(v), 0);
-  const months = live.reduce((t, v) => t + (v.liveOn ? Math.max(0.5, (Date.now() - Date.parse(`${v.liveOn}T12:00:00`)) / 2.63e9) : 0), 0);
+  const dated = live.filter((v) => v.liveOn && (v.earned != null || v.fromCampaign != null)); // for the others the months or the amount are unknown
+  const months = dated.reduce((t, v) => t + Math.max(0.5, (data.countedTo(v) - Date.parse(`${v.liveOn}T12:00:00`)) / 2.63e9), 0);
   const { plan, stage } = store.prefs(); const week = list.filter((v) => v.uploadedOn >= monday()).length;
   const own = data.ownResults();
   const stat = (value, label) => h('div', h('b', value), h('span', label));
   fill($('videos-top'), h('div.lead', h('h1', 'My videos'),
-    h('p', list.length ? 'Keep each one moving. New videos usually need two to three weeks before they settle into a spot.' : !store.isReady('videos') ? 'Your saved videos haven’t loaded yet.' : 'Save products from your picks and they’ll appear here. Then follow each one from filming to its first commission.')),
+    h('p', stage === 'start' && list.filter((v) => v.uploadedOn).length >= 3 ? ['Once all three are published, sign up for onsite commissions. ', h('a', { href: '#guide' }, 'The guide’s first step shows how.')] : list.length ? 'Keep each one moving. New videos usually need two to three weeks before they settle into a spot.' : !store.isReady('videos') ? 'Your saved videos haven’t loaded yet.' : 'Save products from your picks and they’ll appear here. Then follow each one from filming to its first commission.')),
   list.length ? h('div.stats',
     stage === 'start' ? stat(`${Math.min(3, list.filter((v) => v.uploadedOn).length)} of 3`, 'uploaded for your approval') : stat(`${week} of ${plan.videosPerWeek}`, 'uploaded this week'),
     stat(live.length, 'live'),
     stat(money(earned), 'earned so far'),
-    months >= 1 ? stat(money(earned / months), 'per video a month') : null) : null,
+    months >= 1 ? stat(money(dated.reduce((t, v) => t + total(v), 0) / months), 'per video a month') : null) : null,
   live.length ? h('p.small', own.ready
-    ? `Judging by ${own.videos} videos, you earn about ${percent(own.scale)} of what an experienced creator would on the same products. All amounts in this app use that now.`
-    : `The amounts in this app assume you earn half of what an experienced creator does. Once ${CALIBRATE_FROM} videos have been live for two months, your own results take over. You have ${own.videos}.`) : null);
+    ? `Your ${own.videos} videos earned about ${percent(Math.max(0, own.measured))} of what an experienced creator’s would. The app counts on ${percent(own.scale)} for now and gets closer with more videos.`
+    : `The amounts in this app assume you earn half of what an experienced creator does. Once you’ve entered what ${CALIBRATE_FROM} videos earned in two months or more, your own results start to count. You have ${own.videos}.`) : null);
 }
 
 function paintList() {
@@ -94,7 +95,7 @@ function line(asin) {
 }
 
 const amount = (asin, v, key, label) => field(label, h('input', { type: 'number', id: `${key}-${asin}`, step: 'any', inputmode: 'decimal', value: v[key] ?? '',
-  onchange: (e) => change(asin, (old) => ({ ...old, [key]: e.target.value === '' ? null : Number(e.target.value) })) }));
+  onchange: (e) => change(asin, (old) => ({ ...old, counted: ymd(), [key]: e.target.value === '' ? null : Number(e.target.value) })) }));
 
 function removeButton(asin, name) {
   let asked = 0;
@@ -140,21 +141,27 @@ function showReport(show, { all, others, hidden, unknown, key }) {
   const quiet = key === 'earned' ? [...videos].filter(([a, v]) => v.status === 'live' && !has.has(a)) : [];
   const share = quiet.length && others > 0 ? cents(others / Math.max(hidden, quiet.length)) : 0;
   // If any product earned more than the normal rates allow, campaign income is in these amounts
-  const mixed = key === 'earned' && all.some(([, r]) => withBonus(r));
+  const bonusIn = (a, r) => withBonus(r) || Boolean(videos.get(a)?.campaign && oddRate(r));
+  const mixed = key === 'earned' && all.some(([a, r]) => bonusIn(a, r));
   const parts = (a, r) => {
     if (!mixed) return { [key]: r.earned };
-    const normal = withBonus(r) ? r.sales * (data.product(a)?.rate ?? 0.03) : r.earned;
-    return { earned: normal, ...(withBonus(r) || videos.get(a)?.campaign ? { fromCampaign: r.earned - normal } : {}) };
+    const normal = bonusIn(a, r) ? Math.min(r.earned, r.sales * (data.product(a)?.rate ?? 0.03)) : r.earned;
+    return { earned: normal, ...(bonusIn(a, r) || videos.get(a)?.campaign ? { fromCampaign: r.earned - normal } : {}) };
   };
   const put = (a, r, old = {}) => Object.fromEntries(Object.entries(parts(a, r)).map(([k, n]) => [k, cents((old[k] || 0) + n)]));
   const filled = share ? quiet : quiet.filter(([, v]) => v.earned == null);
-  const done = (text) => { show(h('p', text)); paintList(); paintTop(); };
+  const done = (part, text) => { part.replaceChildren(text); say(text); paintList(); paintTop(); };
   const apply = (add) => {
     for (const [a, r] of [...tracked, ...filled.map(([a]) => [a, { earned: share }])]) {
-      change(a, (old) => ({ ...old, status: 'live', liveOn: old.liveOn || null, ...put(a, r, add ? old : {}) }));
+      change(a, (old) => ({ ...old, status: 'live', liveOn: old.liveOn || null, counted: ymd(), ...put(a, r, add ? old : {}) }));
     }
-    done(`Updated ${plural(tracked.length + filled.length, 'video')}.`);
+    done(totals, `Updated ${plural(tracked.length + filled.length, 'video')}.`);
   };
+  const totals = h('div.actions', button('Replace the totals', () => apply(false), 'go'), button('Add to the totals', () => apply(true)));
+  const more = h('p', `${plural(rest.length, 'other product')} earned you ${money(sum(rest))}. `, button('Add them to My videos', () => {
+    for (const [a, r] of rest) change(a, () => ({ title: r.title || data.product(a)?.title || a, status: 'live', added: Date.now(), predicted: null, liveOn: null, ...put(a, r) }));
+    done(more, `Added ${plural(rest.length, 'video')}.`);
+  }, 'small'));
   const count = all.length + unknown.count;
   show(
     h('p', count ? `The file has ${money(sum(all) + unknown.earned)} from ${plural(count, 'product')}. ${tracked.length} of them ${tracked.length === 1 ? 'is' : 'are'} in My videos.` : 'Every product in this file earned too little for Amazon to show the amount.'),
@@ -163,10 +170,7 @@ function showReport(show, { all, others, hidden, unknown, key }) {
         filled.length > 0 && h('p', `${plural(filled.length, 'live video')} ${filled.length === 1 ? 'has' : 'have'} no amount in the file and will count as $0.`)],
     mixed ? h('p', 'Campaign income is already in these amounts. The app will show it separately beside each video, so don’t type it in again.')
       : key === 'earned' && tracked.some(([a, r]) => r.sales > 0 && videos.get(a).campaign) ? h('p', 'Campaign income doesn’t seem to be in this report. Look it up in Creator Connections and type it in beside each video.') : null,
-    tracked.length || filled.length ? h('div.actions', button('Replace the totals', () => apply(false), 'go'), button('Add to the totals', () => apply(true))) : null,
-    rest.length ? h('p', `${plural(rest.length, 'other product')} earned you ${money(sum(rest))}. `, button('Add them to My videos', () => {
-      for (const [a, r] of rest) change(a, () => ({ title: r.title || data.product(a)?.title || a, status: 'live', added: Date.now(), predicted: null, liveOn: null, ...put(a, r) }));
-      done(`Added ${plural(rest.length, 'video')}.`);
-    }, 'small')) : null,
+    tracked.length || filled.length ? totals : null,
+    rest.length ? more : null,
     unknown.count ? h('p', `${plural(unknown.count, 'product')} in the file ${unknown.count === 1 ? 'has' : 'have'} no code and ${unknown.count === 1 ? 'isn’t' : 'aren’t'} in My videos: ${money(unknown.earned)}.`) : null);
 }
