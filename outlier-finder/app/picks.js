@@ -152,7 +152,7 @@ function paintSpend(out) {
   if (!best.list.length) { fill(out, h('p', `Nothing in this list fits into ${price(budget)}. Try a higher amount or fewer filters.`)); return; }
   fill(out, h('div.shopping',
     h('h2', `${plural(best.list.length, 'product')} for ${price(Math.round(best.price))}`),
-    h('p', `Expected profit after a year: about ${money(best.net)}, if each one gets a 10% campaign for six months. That’s ${money(best.earn)} in commissions plus ${money(best.resale)} from reselling them, less what you paid.`),
+    h('p', `If every one of them gets a 10% campaign for six months, that should leave about ${money(best.net)} after a year: ${money(best.earn)} in commissions plus ${money(best.resale)} from reselling them, less what you paid. Treat it as a best case.`),
     h('p', 'A few will earn most of it and some nothing. So start with one or two, and buy more once those are earning.'),
     h('ol.rows', best.list.map((s) => row(s, { main: 'gain' })))));
 }

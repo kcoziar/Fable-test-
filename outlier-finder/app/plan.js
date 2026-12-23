@@ -46,7 +46,7 @@ function paint() {
     h('figure.chart',
       h('figcaption', `Profit a month at ${count(p.videosPerWeek)} videos a week, about ${count(hours)} hours of work`),
       box,
-      h('p.small', 'After product costs, before tax. The bumps are November, December and July. Plan on the typical line. The higher ones assume you get steadily better at choosing products and winning campaigns.')),
+      h('p.small', 'After product costs, before tax. The bumps are November and December. Plan on the typical line, which follows beginners who shared their numbers. The best documented one is a single full-time creator. The strong line lies in between, and how long it takes to get there is our guess.')),
     h('div.scroll', h('table.stack', h('thead', h('tr', h('th', 'Average profit'), all.map((a) => h('th', a.label)))),
       h('tbody', [6, 12, 24, 36].map((m) => h('tr', h('td', `Month ${m}`), all.map((a) => h('td', money(around(a.f.rows, m)))))),
         GOALS.map((g) => h('tr', h('td', `Averages ${money(g)} from`), all.map((a) => h('td', goalWord(a.f.reached[g])))))))));
@@ -58,7 +58,7 @@ function paint() {
   const bar = (name, v, own) => h(`div${own ? '.own' : ''}`, h('span', name), h('div.track', h('i', { style: `width:${Math.max(0.6, (v / top) * 100)}%` })), h('b', count(v)));
   fill($('plan-goal'), h('figure.chart', h('figcaption', `New videos a week needed to hold ${money(GOAL)} a month`),
     h('div.hbars', need.map(([name, v]) => bar(`${name} results`, v)), bar('Your pace', p.videosPerWeek, true)),
-    h('p.small', 'Videos fade by about 13% a month, so you have to keep adding new ones. What changes the picture is earning more from each video: better products, more campaigns and more expensive items.')));
+    h('p.small', 'The app assumes that a video earns 13% less each month, so you have to keep adding new ones. What changes the picture is earning more from each video: better products, more campaigns and more expensive items.')));
 }
 // The three months around one, so a single December doesn't stand for a whole year.
 const around = (rows, m) => { const part = rows.slice(Math.max(0, m - 2), m + 1); return part.reduce((t, r) => t + r.profit, 0) / part.length; };
@@ -82,7 +82,7 @@ function levers() {
       li('Go where the spots are free.', `In our scan ${share(summary.bySource.new)} of new releases still had a free creator spot. Among bestsellers it was ${share(summary.bySource.best)}.`),
       li('Keep going.', 'Most of the first year’s videos earn little on their own. The library is what pays, and it has to be topped up.')),
     h('h2', 'What to expect in the first year'),
-    h('p', 'Few beginners publish their numbers. Going by those who have, expect about $20 to $250 in the third month and $100 to $600 in the sixth. After a year, $300 to $1,000 a month is a fair hope. Only a few percent of creators ever pass $10,000 a month, so keep your job and keep product spending low until your own results tell you more.'),
+    h('p', 'Few beginners publish their numbers. Going by those who have, expect about $20 to $250 in the third month and $100 to $600 in the sixth. After a year, $300 to $1,000 a month is a fair hope. We estimate that only a few percent of creators ever pass $10,000 a month, so keep your job and keep product spending low until your own results tell you more.'),
     h('p', 'Amazon pays about 60 days after the end of the month, so January’s earnings arrive around April 1. Set aside money for tax as you go.'),
   ];
 }

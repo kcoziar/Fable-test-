@@ -156,7 +156,7 @@ function demandText(s) {
 const WARNINGS = {
   manyBrandVideos: (s) => `The brand has ${s.room.brandVideos} videos of its own, and those play before yours.`,
   manyVariants: (s) => `It comes in ${s.variants} sizes and colors. You’re only paid when the shopper buys the exact one you tagged.`,
-  holidaySpike: () => 'Holiday shopping lifted last month’s sales. The estimate already allows for the drop afterwards.',
+  holidaySpike: () => 'Holiday shopping lifted last month’s sales. The estimate already allows for the drop afterward.',
   newListing: (s) => `It was listed around ${s.listed}. New products can take off or vanish, so check that it’s still selling before you buy.`,
   rateGuess: () => 'The commission rate is a guess from its category. Your first earnings report shows the real one.',
   manySellers: () => 'Several sellers offer it. A campaign only pays when the shopper buys from the seller who runs the campaign.',
@@ -195,7 +195,7 @@ function buyList(s) {
     h('li', s.verdict === 'campaign' ? `Search for ${s.brand || 'the brand'} in Creator Connections. Accept a campaign for this product that has at least 60 days left. No campaign, no purchase.` : `Search for ${s.brand || 'the brand'} in Creator Connections anyway. A campaign would raise each sale from ${money(s.perSale.base)} to ${money(s.perSale.campaign)} or more.`),
     h('li', 'Open the product page and read the star rating and the worst reviews. If people send it back, you lose the commission.'),
     h('li', 'Count the creator videos again. If all five spots are taken now, leave it.'),
-    h('li', 'Check how you would resell it afterwards, and that it hasn’t been recalled (cpsc.gov/Recalls).')));
+    h('li', 'Check how you would resell it afterward, and that it hasn’t been recalled (cpsc.gov/Recalls).')));
 }
 
 function filming(s) {
@@ -224,7 +224,7 @@ export function openProduct(asin) {
       h('p.facts', [s.brand, price(s.price), s.category, RATES[s.rateKey]?.label && `pays as ${RATES[s.rateKey].label}`].filter(Boolean).join(' · ')),
       h(`div.verdict.${s.verdict || 'none'}`, h('strong', verdictTitle(s)), h('p', verdictReason(s))),
       real ? h('p.links', link(amazonUrl(s.asin), 'See it on Amazon'), h('span', 'Product code ', h('code', s.asin)), copyButton(s.asin, 'Copy code')) : null,
-      s.usable ? [numbers(s), h('p.small', `These are averages over many videos, and earnings fade by about 13% a month. A single video could start anywhere from ${money(s.base.low)} to ${money(s.base.high)} a month on the normal commission. Most end up low and a few do very well.`)] : null,
+      s.usable ? [numbers(s), h('p.small', `These are averages over many videos. The app assumes that earnings then fade by 13% a month. A single video could start anywhere from ${money(s.base.low)} to ${money(s.base.high)} a month on the normal commission. Most end up low and a few do very well.`)] : null,
       h('section', h('h3', spotWords(s.room)), spots(s.room, 1.7), h('p', roomText(s))),
       h('section', h('h3', 'Demand'), h('p', demandText(s)), s.usable ? seasonStrip(s) : null),
       warnings(s).length ? h('section', h('h3', 'Good to know'), h('ul', warnings(s).map((w) => h('li', w)))) : null,
