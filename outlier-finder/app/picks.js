@@ -22,7 +22,7 @@ const STAGES = [
     text: () => 'Brand campaigns open after a quarter with $1 in shipped sales or 100 link clicks, and new creators find few of them at first. So buy nothing to film yet, and get many videos live.' },
   { id: 'campaigns', label: 'I can join campaigns', small: 'Buy and film', show: 'worth', sort: 'gain',
     title: 'Accept a campaign, then buy one of these',
-    text: () => `Start with brands you’ve filmed: those campaigns cost you nothing. In Associates Central, open Promotions, then Creator Connections, and search for the brand. Paste its campaign on the Campaigns page, and order the product only if the answer is “Accept, then buy it”.${howMuchLonger()}` },
+    text: () => `Start with products you’ve filmed: their campaigns cost you nothing. In Associates Central, open Promotions, then Creator Connections, and search for the brand. Paste its campaign on the Campaigns page, and order the product only if the answer is “Accept, then buy it”.${howMuchLonger()}` },
 ];
 
 // How long campaigns for the products worth buying usually have to run
@@ -57,7 +57,7 @@ const atTwenty = (s) => worth(s) || (s.verdict === 'own' && fromBonus(s) && s.ne
 
 function matching(show = state.show) {
   const hidden = new Set(store.prefs().hidden);
-  const words = state.q.toLowerCase().split(/\s+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w)); // “toasters” finds a toaster
+  const words = state.q.toLowerCase().split(/\s+/).filter(Boolean).map((w) => [w, w.replace(/s$/, ''), w.replace(/(ch|sh|ss|x|z)es$/, '$1'), w.replace(/ies$/, 'y')].filter((x) => x === w || x.length > 2)); // “toasters” finds a toaster
   return data.list.filter((s) => {
     if (show === 'hidden') { if (!hidden.has(s.asin)) return false; } else if (hidden.has(s.asin)) return false;
     if (show === 'worth' && !worth(s)) return false;
@@ -73,7 +73,7 @@ function matching(show = state.show) {
     // For your first videos, leave out things that are hard to film within the rules
     if (store.prefs().stage === 'start' && show === 'own' && (s.flags.includes('healthClaims') || s.flags.includes('kids'))) return false;
     const text = `${s.title} ${s.brand || ''} ${s.category || ''} ${s.type || ''} ${s.asin}`.toLowerCase();
-    return words.every((w) => text.includes(w));
+    return words.every((forms) => forms.some((w) => text.includes(w)));
   }).sort(compare[state.sort]);
 }
 

@@ -91,9 +91,9 @@ const PLACES = /(\d{1,4})\s*(?:slots?|spots?|places?)\s*(?:left|open|available|r
 
 // The bonus is Amazon's "Commission rate", or it stands alone in its cell. Titles, briefs and other columns name
 // percentages, too. Where it isn't clear which one it is, take the lowest.
-const BUDGET_SHARE = /\bbudget(?:\s+(?:still|is|remaining|left|available|used|spent))*\s*[:=–-]?\s*\d{1,3}(?:\.\d+)?\s*%/gi;
+const NOT_THE_BONUS = /\b(?:conversion rate|budget(?:\s+(?:still|is|remaining|left|available|used|spent))*)\s*[:=–-]?\s*\d{1,3}(?:\.\d+)?\s*%/gi;
 function readBonus(all) {
-  const text = all.replace(BUDGET_SHARE, ' ');
+  const text = all.replace(NOT_THE_BONUS, ' ');
   const inRange = (list) => list.map((m) => Number(m[1])).filter((n) => n >= 1 && n <= 60);
   const sure = inRange([/commission rate[^\d%]{0,12}(\d{1,2}(?:\.\d+)?)\s*%/i, /(?:^|[\t\n,;|])\s*(\d{1,2}(?:\.\d+)?)\s*%\s*(?=$|[\t\n,;|])/].map((re) => re.exec(text)).filter(Boolean));
   if (sure.length) return sure[0] / 100;
@@ -121,7 +121,7 @@ const facts = (text) => [/%/.test(text), /\bbudget\b/i.test(text), allDates(text
 const SHORT = /\b(?:a\.co|amzn\.(?:to|com)|amzlink\.to)\/\S+/i;
 // The single campaigns in a piece of text: each begins where the first of these fields comes back.
 function campaignsIn(text) {
-  const [first] = [String.raw`start date[\s:]*${DATE}`, String.raw`commission rate[^\d%]{0,12}\d{1,2}(?:\.\d+)?\s*%`]
+  const [first] = [String.raw`start date[\s:]*${DATE}`, String.raw`commission rate[\s:]*\d{1,2}(?:\.\d+)?\s*%`]
     .map((f) => ({ f, at: text.search(new RegExp(f, 'i')) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at);
   if (!first) return [text];
   const [before, ...rest] = [text.slice(0, first.at), ...text.slice(first.at).split(new RegExp(`(?=${first.f})`, 'gi'))];

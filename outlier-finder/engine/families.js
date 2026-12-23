@@ -1697,7 +1697,7 @@ export const FAMILIES = [
     key: 'kettle', things: ['electric kettle', 'tea kettle', 'kettle'], match: /\bkettles?\b/i, not: /grill|corn/i,
     question: 'How fast does it boil, and does it pour well?',
     titles: ['How fast does {the} boil[ a full pot]?', '{name}: boiling time[, noise] and pouring', 'How easy {is} {the} to fill and pour[ from]?'],
-    open: 'Water starting to boil, close up.',
+    open: 'A steady pour into a mug, zoomed in.',
     tests: [
       ['Boil a full kettle of cold water.', 'The clock.'],
       ['Boil just enough for one cup.', 'The clock again, and the marks for filling it.'],

@@ -130,10 +130,12 @@ const VERDICTS = {
   own: 'Film it if you have it or can borrow it',
   skip: 'Leave this one',
 };
-export const verdictTitle = (s) => VERDICTS[s.verdict] || 'Not enough numbers yet';
+// What a product earns doesn't matter for the first three videos, only that the video is easy to get approved
+const firstVideo = (s) => s.verdict === 'skip' && store.prefs().stage === 'start' && !s.flags?.some((f) => f === 'healthClaims' || f === 'kids');
+export const verdictTitle = (s) => (firstVideo(s) ? 'Fine for your first three videos' : VERDICTS[s.verdict]) || 'Not enough numbers yet';
 
 function verdictReason(s) {
-  if (s.verdict === 'skip' && store.prefs().stage === 'start') return 'It would earn little. For your first three videos that doesn’t matter, if you own it.';
+  if (firstVideo(s)) return 'It would earn little. For your first three videos that doesn’t matter, if you own it.';
   if (!s.usable) return 'Amazon didn’t show a price or sales figure. Add them under Find, or check again later.';
   const months = (n) => (n > 60 ? 'more than five years' : `about ${plural(Math.max(1, Math.round(n)), 'month')}`);
   if (s.verdict === 'buy') return `It should pay for itself in ${months(s.payback.base)} and leave about ${money(s.gain.base)} after a year. A campaign would raise that to about ${money(s.gain.campaign)}.`;

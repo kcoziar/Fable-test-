@@ -164,6 +164,9 @@ test('titles, briefs and other columns don’t change the rate or the end', () =
   const read = (...lines) => parseCampaigns(['https://www.amazon.com/dp/B0TEST0001', ...lines].join('\n'), { asOf: NOW })[0];
   const page = ['20% Commission on Acme Washers', 'Start date', 'Dec 17, 2026', 'End date', 'Jan 31, 2027', 'Commission rate', '10%', 'Campaign budget', '$19,000.00'];
   assert.equal(read(...page).bonus, 0.1);
+  const repeated = read(...page, 'Budget remaining', '$17,500.00', 'We love creators! You will earn a commission rate of 10% on every sale. Please post before Jan 15, 2028.');
+  assert.deepEqual([repeated.bonus, repeated.ends, repeated.budgetLeft], [0.1, '2027-01-31', 17500]);
+  assert.equal(read('Bonus 12%, conversion rate 5%, ends Jan 31, 2027').bonus, 0.12);
   const brief = read(...page, 'Our top creators get an extra bonus of 30%. Please keep your video online until December 31, 2027.');
   assert.deepEqual([brief.bonus, brief.ends], [0.1, '2027-01-31']);
   assert.deepEqual(parseCampaigns('ASIN\tCommission rate\tConversion rate\nB0TEST0001\t10%\t17%\nB0TEST0002\t10%\t22%', { asOf: NOW }).map((c) => c.bonus), [0.1, 0.1]);

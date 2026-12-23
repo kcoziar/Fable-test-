@@ -170,6 +170,7 @@ test('on a phone the search is in sight, knows plurals and leads on when nothing
   const found = async (q) => { await page.fill('#pick-q', q); return parseInt(await page.textContent('#picks-list h2'), 10); };
   assert.ok(await found('toaster') > 0);
   assert.equal(await found('toasters'), await found('toaster'));
+  assert.ok(await found('mattresses') >= await found('mattress'));
   await found('no such thing');
   await page.click('text=Type it in yourself');
   await page.waitForSelector('#h-link:focus');
@@ -182,6 +183,12 @@ test('something that earns little is still fine as one of the first three videos
     await page.selectOption('#pick-show', 'skip'); await page.selectOption('#pick-sort', 'popular');
     await page.click('#picks-list .row .open');
     assert.match(await page.textContent('.verdict p'), says);
+    assert.equal(await page.textContent('.verdict strong'), stage === 'start' ? 'Fine for your first three videos' : 'Leave this one');
+    await page.keyboard.press('Escape');
+    // Things with health claims are riskier while there are only a few attempts
+    await page.fill('#pick-q', 'blood pressure');
+    await page.click('#picks-list .row .open');
+    assert.equal(await page.textContent('.verdict strong'), 'Leave this one');
     await close(page);
   }
 });
