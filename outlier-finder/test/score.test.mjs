@@ -215,7 +215,10 @@ test('spends a budget on the best set, not the best single product', () => {
   assert.deepEqual(spend(10, [s('big', 100, 200)]).list, []);
 });
 
-test('the shipped products are still judged as the summary says', () => {
+// The product list is not in the repository (see README.md)
+const skip = !fs.existsSync(new URL('../app/data/products.json', import.meta.url)) && 'the product list is not here';
+
+test('the products are still judged as the summary says', { skip }, () => {
   const read = (f) => JSON.parse(fs.readFileSync(new URL(`../app/data/${f}.json`, import.meta.url)));
   const summary = read('summary');
   const { typical, list } = rankProducts(read('products').map(unpack), { seasons: read('seasons'), asOf: new Date(`${summary.date}T00:00:00Z`) });
@@ -223,7 +226,7 @@ test('the shipped products are still judged as the summary says', () => {
   assert.ok(Math.abs(typical - summary.typical) < 0.006);
 });
 
-test('the shipped product file is clean', () => {
+test('the product file is clean', { skip }, () => {
   const rows = JSON.parse(fs.readFileSync(new URL('../app/data/products.json', import.meta.url)));
   const seasons = JSON.parse(fs.readFileSync(new URL('../app/data/seasons.json', import.meta.url)));
   assert.ok(rows.length > 1000);

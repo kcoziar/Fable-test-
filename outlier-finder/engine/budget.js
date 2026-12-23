@@ -1,5 +1,5 @@
 // "I have $500 to spend: which products?" Picks the set that should leave the most after a year
-// within the budget. You pay the full price up front, even if you sell the product on later.
+// within the budget. You pay the full price up front, even if you resell the product later.
 
 export function spend(budget, products, { withCampaign = true, most = 25 } = {}) {
   const limit = Math.floor(Math.min(budget, 20000));

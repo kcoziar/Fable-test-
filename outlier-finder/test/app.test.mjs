@@ -1,5 +1,5 @@
 // Opens the app in a real browser with a pretend claude.ai around it: a database, a Firecrawl
-// connection and file downloads. Skipped where Playwright is not installed.
+// connection and file downloads. Skipped without Playwright or without the product list (see README.md).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,8 @@ let chromium = null;
 for (const from of [import.meta.url, '/usr/lib/node_modules/', '/usr/local/lib/node_modules/']) {
   try { chromium ||= createRequire(from)('playwright').chromium; } catch { /* not there */ }
 }
-const skip = chromium ? false : 'Playwright is not installed';
+const skip = !chromium ? 'Playwright is not installed'
+  : !fs.existsSync(path.join(ROOT, 'app/data/products.json')) && 'the product list is not here';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 let server; let browser; let base;

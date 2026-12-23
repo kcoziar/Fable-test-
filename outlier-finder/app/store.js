@@ -125,7 +125,7 @@ export async function connect() {
 const DEFAULTS = {
   stage: null, // start | approved | campaigns
   live: false, // live checks through Firecrawl: off until you turn them on
-  resale: 0.4, // share of the price you get back when you sell a product on
+  resale: 0.4, // share of the price you get back when you resell a product
   hidden: [], // products you don't want to see
   plan: { videosPerWeek: 10, minutesPerVideo: 60, boughtPerWeek: 0, costEach: 60, campaignsFrom: 4 },
 };

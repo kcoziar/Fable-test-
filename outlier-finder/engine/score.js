@@ -159,7 +159,7 @@ export function scoreProduct(p, {
   const base = earn(rate);
   const campaign = earn(rate + bonus);
 
-  const cost = p.price * (1 - resale); // what filming it costs you once you have sold it on
+  const cost = p.price * (1 - resale); // what filming it costs you once you have resold it
   const sales = units.likely * p.price;
   const listedDays = daysListed(p.asin, now);
   const scored = {

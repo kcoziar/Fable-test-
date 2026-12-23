@@ -59,7 +59,7 @@ export function row(s, { main = 'campaign', action = saveButton(s), note } = {})
     needs: () => [fromBonus(s) || 'No', fromBonus(s) ? 'campaign needed to buy it' : 'don’t buy it', `${money(s.campaign.likely)} a month at first at 10%`],
   }[main];
   const [big, label, other] = s.usable ? amount() : [];
-  const tags = [multiple(s), when(s), main !== 'needs' && s.verdict === 'own' && fromBonus(s) && `Buy it from a ${fromBonus(s)} campaign`, has('fillingFast') && 'Filling up fast', has('newListing') && `Listed ${s.listed}`, has('bulky') && 'Big item', s.from === 'you' && 'Checked by you'];
+  const tags = [multiple(s), when(s), main !== 'needs' && s.verdict === 'own' && fromBonus(s) && `Buy it if a campaign pays ${fromBonus(s)}`, has('fillingFast') && 'Filling up fast', has('newListing') && `Listed ${s.listed}`, has('bulky') && 'Big item', s.from === 'you' && 'Checked by you'];
   return h('li.row', { 'data-asin': s.asin },
     h('button.open', { type: 'button', onclick: () => openProduct(s.asin) },
       h('span.spotbox', spots(s.room), h('small', spotWords(s.room))),
@@ -159,7 +159,7 @@ const WARNINGS = {
   newListing: (s) => `It was listed around ${s.listed}. New products can take off or vanish, so check that it’s still selling before you buy.`,
   rateGuess: () => 'The commission rate is a guess from its category. Your first earnings report shows the real one.',
   manySellers: () => 'Several sellers offer it. A campaign only pays when the shopper buys from the seller who runs the campaign.',
-  bulky: () => 'It’s big or heavy. Think about space, delivery and how you’d sell it on.',
+  bulky: () => 'It’s big or heavy. Think about space, delivery and how you’d resell it.',
   healthClaims: () => 'Don’t make health or safety claims. Say what it does and what using it was like.',
   kids: () => 'A child may only be in the video together with an adult.',
   fillingFast: () => 'Creators are filling the spots quickly. Count the videos again before you spend money.',
@@ -172,7 +172,7 @@ function numbers(s) {
   return h('dl.numbers',
     item('Normal commission', `${money(s.base.likely)} a month at first`, `${money(s.perSale.base)} a sale at ${percent(s.rate, 2)}, from about ${s.units.likely < 1.5 ? plural(1, 'sale') : `${Math.round(s.units.likely)} sales`}`),
     item('With a 10% campaign', `${money(s.campaign.likely)} a month at first`, `${money(s.perSale.campaign)} a sale`),
-    item('Filming it costs you', money(s.cost), `${price(s.price)}, less about ${back} when you sell it on`),
+    item('Filming it costs you', money(s.cost), `${price(s.price)}, less about ${back} when you resell it`),
     item('Sales to cover that', `${Math.ceil(s.cost / (s.perSale.campaign * (1 - ASSUMPTIONS.returns)))} with a campaign`, `${Math.ceil(s.cost / (s.perSale.base * (1 - ASSUMPTIONS.returns)))} without`));
 }
 
@@ -194,7 +194,7 @@ function buyList(s) {
     h('li', s.verdict === 'campaign' ? `Search for ${s.brand || 'the brand'} in Creator Connections. Accept a campaign for this product that has at least 60 days left. No campaign, no purchase.` : `Search for ${s.brand || 'the brand'} in Creator Connections anyway. A campaign would raise each sale from ${money(s.perSale.base)} to ${money(s.perSale.campaign)} or more.`),
     h('li', 'Open the product page and read the star rating and the worst reviews. If people send it back, you lose the commission.'),
     h('li', 'Count the creator videos again. If all five spots are taken now, leave it.'),
-    h('li', 'Check how you would sell it on afterwards, and that it hasn’t been recalled (cpsc.gov/Recalls).')));
+    h('li', 'Check how you would resell it afterwards, and that it hasn’t been recalled (cpsc.gov/Recalls).')));
 }
 
 function filming(s) {

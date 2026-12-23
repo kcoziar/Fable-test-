@@ -26,7 +26,7 @@ export function mount(el) {
       input('videosPerWeek', 'New videos a week', null, { min: 1, max: 300 }),
       input('minutesPerVideo', 'Minutes for each', 'Filming, editing and uploading', { min: 5, max: 600 }),
       input('boughtPerWeek', 'Products you buy a week', 'Zero if you film what you own', { min: 0, max: 300 }),
-      input('costEach', 'Cost of each $', 'After you sell it on', { min: 0, max: 5000 }),
+      input('costEach', 'Cost of each $', 'After you resell it', { min: 0, max: 5000 }),
       input('campaignsFrom', 'Month campaigns open', 'Month 4 at the latest if your first quarter has a sale', { min: 1, max: 36 }))),
     h('section.wrap', { id: 'plan-out' }),
     h('section.wrap.prose', levers()));

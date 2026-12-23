@@ -103,7 +103,7 @@ function paintTop() {
   fill($('picks-top'),
     h('div.lead',
       h('h1', now ? now.title : `${free} products with room for your video`),
-      h('p', now ? now.text : `They sell, and still have a free creator spot. ${data.list.filter(worth).length} of them are worth buying to film. Don’t order anything yet: first say where you are, and the list and the advice will follow.`),
+      h('p', now ? now.text : `They sell, and still have a free creator spot. With a 10% campaign, ${data.list.filter(worth).length} of them are worth buying to film. Don’t order anything yet: first say where you are, and the list and the advice will follow.`),
       now?.orders ? button('Check what you’ve bought on Amazon', () => openAt('order-file')) : null),
     h('figure.gallery', spots({ state: 'open', taken: 3 }, 2.1),
       h('figcaption', 'Amazon shows up to five creator videos beside a product’s photos. Orange means nobody has taken that spot yet.')),
@@ -140,7 +140,7 @@ function paintBudget() {
     onchange: () => { const n = Number(back.value); if (back.value !== '' && n >= 0 && n <= 100) store.setPrefs({ resale: n / 100 }); } });
   fill(box, h('form.budget', { onsubmit: (e) => { e.preventDefault(); state.budget = input.value; paintSpend(out); } },
     h('span', h('label', { for: 'budget' }, 'I can spend $'), input),
-    h('span', h('label', { for: 'resale' }, 'and get back'), back, '% when I sell things on'),
+    h('span', h('label', { for: 'resale' }, 'and get back'), back, '% when I resell things'),
     h('button.btn', { type: 'submit' }, 'Choose for me')));
   if (state.budget) paintSpend(out);
 }
@@ -152,7 +152,7 @@ function paintSpend(out) {
   if (!best.list.length) { fill(out, h('p', `Nothing in this list fits into ${price(budget)}. Try a higher amount or fewer filters.`)); return; }
   fill(out, h('div.shopping',
     h('h2', `${plural(best.list.length, 'product')} for ${price(Math.round(best.price))}`),
-    h('p', `Expected profit after a year: about ${money(best.net)}, if each one gets a 10% campaign for six months. That’s ${money(best.earn)} in commissions plus ${money(best.resale)} from selling them on, less what you paid.`),
+    h('p', `Expected profit after a year: about ${money(best.net)}, if each one gets a 10% campaign for six months. That’s ${money(best.earn)} in commissions plus ${money(best.resale)} from reselling them, less what you paid.`),
     h('p', 'A few will earn most of it and some nothing. So start with one or two, and buy more once those are earning.'),
     h('ol.rows', best.list.map((s) => row(s, { main: 'gain' })))));
 }
@@ -169,7 +169,7 @@ function paintList() {
   canDownload().then((ok) => { download.hidden = !ok; });
   fill(box,
     h('div.listhead', h('h2', plural(items.length, 'product')), h('small', `Read from Amazon on ${shortDate(data.summary.date)}`), download),
-    h('p.small', `The amounts are averages for one ${data.ownResults().ready ? 'video, based on your own results' : 'video by a beginner'}. Most videos earn less and a few earn far more, so use them to compare products.${main === 'gain' ? ` Profit is what’s left after you buy the product and sell it on for about ${percent(store.prefs().resale)} of its price, with a campaign that lasts six months.` : ''}`),
+    h('p.small', `The amounts are averages for one ${data.ownResults().ready ? 'video, based on your own results' : 'video by a beginner'}. Most videos earn less and a few earn far more, so use them to compare products.${main === 'gain' ? ` Profit is what’s left after you buy the product and resell it for about ${percent(store.prefs().resale)} of its price, with a campaign that lasts six months.` : ''}`),
     items.length ? h('ol.rows', shown.map((s) => row(s, { main })))
       : h('p.empty', state.show === 'hidden' ? 'You haven’t hidden anything.' : 'Nothing matches. Remove a filter or search for something else.'),
     items.length > shown.length ? button(`Show ${Math.min(PAGE, items.length - shown.length)} more`, () => { state.shown += PAGE; paintList(); }, 'more') : null);
