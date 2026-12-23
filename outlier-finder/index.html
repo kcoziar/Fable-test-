@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outlier finder</title>
+<meta name="claude:search" content="Finds products worth filming for the Amazon Influencer Program: items that sell well and still have a free creator video spot. Ranks more than 1,300 products by expected commission with and without a Creator Connections campaign, and gives a filming plan for each. Also ranks campaigns, tracks videos and earnings, and forecasts monthly income.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="name" href="#picks">Outlier finder</a>
+  <nav id="nav" aria-label="Sections">
+    <a href="#picks">Picks</a>
+    <a href="#find">Find</a>
+    <a href="#campaigns">Campaigns</a>
+    <a href="#videos">Videos</a>
+    <a href="#plan">Plan</a>
+    <a href="#guide">Guide</a>
+  </nav>
+  <div class="tools"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>
+</header>
+<p id="status" role="status" hidden></p>
+<main id="main"><section class="band"><div class="lead"><h1>Loading the product list…</h1></div></section></main>
+<footer class="wrap">
+  <p>Prices and sales figures are from the day each product was checked and change all the time. Amounts are estimates, not promises. This tool isn’t connected with Amazon.</p>
+  <p id="saved-in"></p>
+</footer>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

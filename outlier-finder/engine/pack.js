@@ -12,7 +12,8 @@ export function shortTitle(title, max = 100) {
   const text = (title || '').replace(/\s+/g, ' ').trim();
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
-  return cut.slice(0, Math.max(40, cut.lastIndexOf(' '))).replace(/[\s,;:|\-–—&/(]+$/, '');
+  // Drop the half word at the end, then loose punctuation and words such as "with" or "and"
+  return cut.slice(0, Math.max(40, cut.lastIndexOf(' '))).replace(/(?:[\s,;:|\-–—&/(+]+|\s(?:and|with|for|of|the|a|an|in|to|or|by|on|from|includes?|features?))+$/i, '');
 }
 
 export function pack(p) {

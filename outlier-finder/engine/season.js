@@ -87,3 +87,27 @@ export function ahead(season, date, n = 6) {
   for (let i = 0; i < n; i++) sum += season.months[(date.getUTCMonth() + i) % 12];
   return sum / n;
 }
+
+// "Nov 08" -> the next time that day comes round, counting from `today`.
+export function nextDate(label, today) {
+  const m = /^([A-Z][a-z]{2}) (\d{1,2})$/.exec(label || '');
+  if (!m) return null;
+  const month = MONTH_NAMES.indexOf(m[1]);
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const date = new Date(today.getFullYear(), month, Number(m[2]));
+  if (date < start) date.setFullYear(date.getFullYear() + 1);
+  return date;
+}
+
+// When to film: { state, date }. `on` = in season and still worth filming, `soon` = the date to film
+// by is within 45 days, `later` = further off, `all` = sells evenly through the year.
+export function timing(season, today) {
+  if (!season?.window || !peak(season).seasonal) return { state: 'all', date: null };
+  const { liveBy, until, filmBy } = season.window;
+  const days = (d) => Math.round((d - today) / DAY);
+  const end = nextDate(until, today);
+  const started = nextDate(liveBy, today) > end; // the start is behind us, the end ahead
+  if (started && days(end) >= 60) return { state: 'on', date: end };
+  const film = nextDate(filmBy, today);
+  return { state: days(film) <= 45 ? 'soon' : 'later', date: film };
+}

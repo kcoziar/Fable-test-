@@ -179,7 +179,7 @@ export function parseProductPage(html, asinHint = null) {
     asin,
     title: title || null,
     shipsTo: plainText(first(/id="glow-ingress-line2"[^>]*>([\s\S]*?)<\/span>/, html)) || null,
-    brand: cleanBrand(plainText(first(/<a[^>]*\sid="bylineInfo"[^>]*>([\s\S]*?)<\/a>/, html))),
+    brand: cleanBrand(plainText(first(/<a[^>]*\sid="bylineInfo"[^>]*>([\s\S]*?)<\/a>/, html))) || brandFromTitle(title),
     price: parseUsd(plainText(priceText)),
     bought: parseBought(plainText(boughtHtml)),
     ranks: parseRanks(html),
@@ -205,7 +205,16 @@ export function parseProductPage(html, asinHint = null) {
 export function cleanBrand(byline) {
   if (!byline) return null;
   const m = /^Visit the (.+?) Store$/i.exec(byline) || /^Brand:\s*(.+)$/i.exec(byline);
-  return (m ? m[1] : byline).trim() || null;
+  const name = (m ? m[1] : byline).trim();
+  return !name || /^generic$/i.test(name) ? null : name;
+}
+
+// Big brands show a logo where the brand name would be. Their titles start with the name.
+const LONG_BRANDS = /^(Philips Hue|Solo Stove|Instant Pot|GE Profile|Signature Design by Ashley|EF ECOFLOW|CHEF iQ|Amazon Basics|Hamilton Beach|Black Decker|Sharper Image)\b/i;
+export function brandFromTitle(title) {
+  const text = (title || '').replace(/[®™©]/g, '').trim();
+  const name = LONG_BRANDS.exec(text)?.[1] || /^[^\s,:|(]+/.exec(text)?.[0] || '';
+  return /^[a-z][\w+&.'’-]+$/i.test(name.replace(/\s/g, '')) ? name : null;
 }
 
 function intOrNull(text) {
@@ -258,7 +267,7 @@ export function fromLightCheck(found, asin) {
   return {
     asin,
     title,
-    brand: cleanBrand(plainText(found.brand)),
+    brand: cleanBrand(plainText(found.brand)) || brandFromTitle(plainText(found.title)),
     price: parseUsd(found.price),
     bought: parseBought(found.bought),
     crumbs: (Array.isArray(found.crumbs) ? found.crumbs : []).map(plainText).filter(Boolean),

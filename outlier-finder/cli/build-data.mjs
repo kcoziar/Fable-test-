@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { rankProducts, videoRoom } from '../engine/score.js';
 import { matchType } from '../engine/season.js';
 import { rateKey } from '../engine/rates.js';
-import { guessBrandVideos } from '../engine/parse.js';
+import { guessBrandVideos, cleanBrand, brandFromTitle } from '../engine/parse.js';
 import { pack } from '../engine/pack.js';
 
 const [checkedFile, cardsFile, date] = process.argv.slice(2);
@@ -39,7 +39,7 @@ for (const line of fs.readFileSync(checkedFile, 'utf8').split('\n')) {
     asin: page.asked,
     price: page.price || card.price || null,
     bought: page.bought || card.bought || null,
-    brand: page.brand || card.brand || null,
+    brand: cleanBrand(page.brand) || cleanBrand(card.brand) || brandFromTitle(page.title),
     brandVideos: page.brandVideos || page.topVideos?.length || guessBrandVideos(page.videoBadge, page.row),
     rateKey: rateKey({ ...page, fallback: card.rate }),
     type: matchType(page.title, types, card.type),
