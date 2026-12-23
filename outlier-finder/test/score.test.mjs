@@ -82,6 +82,24 @@ test('verdicts', () => {
   assert.equal(score({ bought: 5000, row: influencer('2026-03-01', 6), videoBadge: 6 }).verdict, 'own');
 });
 
+test('buying needs a real profit, not just a break-even', () => {
+  for (let price = 20; price <= 400; price += 20) for (const bought of [300, 1000, 3000, 10000]) {
+    const s = score({ price, bought });
+    assert.ok(Math.abs(s.gain.campaign - (s.campaign.likely * 6 - s.cost)) < 1e-9);
+    if (s.verdict === 'buy') assert.ok(s.gain.base >= 25);
+    if (s.verdict === 'campaign') assert.ok(s.gain.campaign >= 25 && s.gain.base < 25);
+  }
+  assert.equal(score({ bought: 1000, price: 100, row: influencer('2026-03-01', 4), videoBadge: 5 }).verdict, 'campaign');
+  assert.equal(score({ bought: 300, price: 100, row: influencer('2026-03-01', 4), videoBadge: 5 }).verdict, 'own');
+});
+
+test('big and heavy things are marked', () => {
+  const bulky = (title, type) => score({ title, type }).flags.includes('bulky');
+  for (const title of ['Queen Mattress in a Box', 'Small Vanity with Glass Top', '72-Inch Cat Tree Tower', 'Ergonomic Office Chair']) assert.ok(bulky(title), title);
+  assert.ok(bulky('Double Papasan with Cushion', 'patio furniture'));
+  for (const title of ['Mattress Topper 3 Inch', 'Mattress Protector', 'Cordless Drill', 'Vanity-free mirror'].slice(0, 3)) assert.ok(!bulky(title), title);
+});
+
 test('a product without price or sales is not scored', () => {
   assert.equal(score({ price: null }).usable, false);
   assert.equal(score({ bought: null }).usable, false);
@@ -173,7 +191,7 @@ test('listing date from the product code', () => {
 });
 
 test('spends a budget on the best set, not the best single product', () => {
-  const s = (asin, price, earn) => ({ asin, price, cost: price * 0.6, base: { likely: 0 }, campaign: { likely: earn / 6 } });
+  const s = (asin, price, earn) => ({ asin, price, cost: price * 0.6, base: { likely: 0 }, campaign: { likely: earn / 6 }, gain: { base: -price * 0.6, campaign: earn - price * 0.6 } });
   const result = spend(100, [s('big', 100, 200), s('a', 50, 150), s('b', 50, 140), s('loser', 20, 5)]);
   assert.deepEqual(result.list.map((p) => p.asin), ['a', 'b']);
   assert.equal(result.price, 100);

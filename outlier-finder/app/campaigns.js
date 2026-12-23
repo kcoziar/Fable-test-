@@ -5,9 +5,9 @@ import {
 } from './ui.js';
 import * as store from './store.js';
 import * as data from './data.js';
-import { openProduct, saveVideo, withLive, spots, spotWords, isAsin } from './product.js';
+import { openProduct, saveVideo, withLive, spots, spotWords } from './product.js';
 import { checkPage, COST } from './scan.js';
-import { parseCampaigns, scoreCampaign, rankCampaigns, findAsins } from '../engine/campaigns.js';
+import { parseCampaigns, scoreCampaign, rankCampaigns } from '../engine/campaigns.js';
 
 let form = { text: '' };
 export const snapshot = () => form;
@@ -48,11 +48,11 @@ function brands() {
   const by = new Map();
   for (const s of data.list) {
     if (!s.brand || !['buy', 'campaign'].includes(s.verdict)) continue;
-    const b = by.get(s.brand) || { brand: s.brand, best: s, n: 0 };
-    b.n++; if (s.campaign.likely > b.best.campaign.likely) b.best = s;
+    const b = by.get(s.brand) || { brand: s.brand, best: s };
+    if (s.gain.campaign > b.best.gain.campaign) b.best = s;
     by.set(s.brand, b);
   }
-  const list = [...by.values()].sort((a, b) => b.best.campaign.likely - a.best.campaign.likely).slice(0, 12);
+  const list = [...by.values()].sort((a, b) => b.best.gain.campaign - a.best.gain.campaign).slice(0, 12);
   return h('div.way', h('h2', 'Brands to look up first'),
     h('p', 'Search for these in Creator Connections. They make the products with the best room and sales in your list.'),
     h('ul.brands', list.map((b) => h('li', h('b', b.brand), h('button.linklike', { type: 'button', onclick: () => openProduct(b.best.asin) }, b.best.title), copyButton(b.brand, 'Copy name')))));
@@ -76,7 +76,7 @@ function paintList() {
 
 function line(c) {
   const s = data.product(c.asin);
-  const facts = [c.bonus ? `${percent(c.bonus, 1)} bonus` : 'No bonus rate', c.ends ? `ends ${shortDate(c.ends)}` : 'no end date', c.budgetLeft != null && `${price(c.budgetLeft)} left`, c.slotsLeft != null && `${plural(c.slotsLeft, 'place')} left`];
+  const facts = [c.bonus ? `${percent(c.bonus, 1)} bonus` : 'No bonus rate', c.earn && `${money(c.perSale)} a sale`, c.salesToCover ? `${plural(c.salesToCover, 'sale')} to cover its cost` : null, c.ends ? `ends ${shortDate(c.ends)}` : 'no end date', c.budgetLeft != null && `${price(c.budgetLeft)} left`, c.slotsLeft != null && `${plural(c.slotsLeft, 'place')} left`];
   return h('li.row.camp', { 'data-asin': c.asin },
     h('div.open',
       s ? h('span.spotbox', spots(s.room), h('small', spotWords(s.room))) : h('span.spotbox', h('small', 'Not checked')),
@@ -85,11 +85,11 @@ function line(c) {
         s ? h('button.linklike', { type: 'button', onclick: () => openProduct(c.asin) }, s.title || c.asin) : h('b', c.asin),
         h('small', facts.filter(Boolean).join(' · ')),
         h('small.note', c.reasons.join(' '))),
-      c.earn ? h('span.money', h('b', money(c.profit)), h('small', c.own ? 'expected in 6 months' : 'expected in 6 months, after its cost'), h('small', `${money(c.perSale)} a sale${c.salesToCover ? `, ${plural(c.salesToCover, 'sale')} to cover it` : ''}`)) : h('span.money')),
+      c.earn && c.verdict !== 'skip' ? h('span.money', h('b', money(c.profit)), h('small', c.own ? 'in 6 months' : 'in 6 months, after its cost')) : h('span.money')),
     h('div.actions',
       s ? null : button(`Check product (${COST.page} credit)`, (e) => withLive(() => look(c.asin, e.target)), 'small'),
       button('Edit', () => edit(c), 'small'),
-      s && c.verdict !== 'skip' ? button(store.all('videos').has(c.asin) ? 'In My videos' : 'Add to My videos', (e) => { saveVideo(s, { campaign: c.bonus }); e.target.textContent = 'In My videos'; }, 'small') : null));
+      s && c.verdict !== 'skip' ? button(store.all('videos').has(c.asin) ? 'In My videos' : 'Add to My videos', (e) => { saveVideo(s, c.bonus); e.target.textContent = 'In My videos'; }, 'small') : null));
 }
 
 async function look(asin, b) {

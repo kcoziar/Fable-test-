@@ -1,17 +1,16 @@
 // Find more products: scan Amazon's new releases, search, check your own links, or type numbers in.
 
 import {
-  h, $, fill, put, button, select, field, check, price, percent, plural, count, toast, money,
+  h, $, fill, button, select, field, percent, plural, count, toast, daysSince,
 } from './ui.js';
+import { readCsv } from './csv.js';
 import * as store from './store.js';
 import * as data from './data.js';
 import { row, withLive, isAsin } from './product.js';
 import { checkMany, newReleases, search, COST } from './scan.js';
 import { PLACES } from './places.js';
-import { ROOMS } from '../engine/rooms.js';
 import { RATES } from '../engine/rates.js';
 import { findAsins } from '../engine/campaigns.js';
-import { ymd, daysSince } from './ui.js';
 
 const FRESH = 14; // days before a product is worth checking again
 let form = { place: '', many: '20', q: '', min: '', max: '', many2: '20', links: '' };
@@ -106,24 +105,6 @@ function orderForm() {
     field('Order history file (.csv)', file, 'The file is read on your device and isn’t saved. Only the product codes you check are looked up.'), out);
 }
 
-export function readCsv(text) {
-  const rows = []; let line = []; let cell = ''; let quoted = false;
-  const t = text.replace(/^\uFEFF/, '');
-  for (let i = 0; i < t.length; i++) {
-    const c = t[i];
-    if (quoted) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; } else if (c === '"') quoted = true;
-    else if (c === ',' || c === '\t') { line.push(cell); cell = ''; } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && t[i + 1] === '\n') i++;
-      line.push(cell); cell = '';
-      if (line.some((x) => x !== '')) rows.push(line);
-      line = [];
-    } else cell += c;
-  }
-  line.push(cell);
-  if (line.some((x) => x !== '')) rows.push(line);
-  return rows;
-}
-
 function readOrders(text) {
   const rows = readCsv(text); const head = (rows[0] || []).map((x) => x.trim().toLowerCase());
   const col = (...names) => names.map((n) => head.findIndex((x) => x === n)).find((i) => i >= 0) ?? -1;
@@ -140,7 +121,7 @@ function readOrders(text) {
 
 function paintOrders(out) {
   const known = owned.filter((o) => data.product(o.asin)?.usable);
-  // Dearer things pay more a sale, and things bought long ago are more often gone from Amazon.
+  // More expensive things pay more a sale, and things bought long ago are more often gone from Amazon.
   const age = (o) => { const y = (Date.now() - Date.parse(o.day)) / 3.156e10; return Number.isFinite(y) ? Math.max(0, y) : 3; };
   const rest = owned.filter((o) => !data.product(o.asin)).sort((a, b) => (b.price || 10) * 0.75 ** age(b) - (a.price || 10) * 0.75 ** age(a));
   const n = Math.min(40, rest.length);
@@ -174,7 +155,7 @@ function handForm() {
     field('Price $', h('input', { name: 'price', id: 'h-price', type: 'number', min: 1, step: 0.01, required: true, inputmode: 'decimal' })),
     field('“Bought in past month”', h('select', { name: 'bought', id: 'h-bought' }, BADGES.map((b) => h('option', { value: b }, `${count(b)}+`)))),
     field('Category', h('select', { name: 'rate', id: 'h-rate', value: 'home' }, Object.entries(RATES).map(([k, r]) => h('option', { value: k }, `${r.label} (${percent(r.onsite, 2)})`)))),
-    field('Sizes and colours', h('input', { name: 'variants', id: 'h-variants', type: 'number', min: 1, value: 1, inputmode: 'numeric' })),
+    field('Sizes and colors', h('input', { name: 'variants', id: 'h-variants', type: 'number', min: 1, value: 1, inputmode: 'numeric' })),
     field('Does the brand have a video?', h('select', { name: 'brandVideo', id: 'h-brand' }, h('option', { value: 'yes' }, 'Yes, “Videos” shows under the photos'), h('option', { value: 'no' }, 'No'))),
     field('Creator videos', h('select', { name: 'creators', id: 'h-creators' }, [0, 1, 2, 3, 4, 5].map((n) => h('option', { value: n }, n === 5 ? '5 or more' : n))), 'Scroll to the row of videos on the page and count those with a creator’s name.')),
   h('label.check', { for: 'h-returned' }, h('input', { type: 'checkbox', name: 'returned', id: 'h-returned' }), 'It says “Frequently returned item”'),

@@ -14,7 +14,7 @@ const more = (title, ...body) => h('details', h('summary', h('h2', title)), h('d
 
 export function mount(el) {
   fill(el,
-    h('section.band', h('div.lead', h('h1', 'Your path, step by step'), h('p', 'Each step opens the next one. Most people stop during the second, and that’s where the ones who earn pull ahead.'))),
+    h('section.band', h('div.lead', h('h1', 'Your path, step by step'), h('p', 'Each step opens the next one, so take them in order.'))),
     h('section.wrap', h('ol.steps',
       step('Get approved', 'This week',
         ul(h('li', 'Join the ', link('https://affiliate-program.amazon.com/influencers', 'Amazon Influencer Program'), ' with an Instagram, TikTok, YouTube or Facebook account. Amazon doesn’t say how many followers you need.'),
@@ -27,8 +27,8 @@ export function mount(el) {
       step('Open up campaigns', 'As soon as you can',
         ul('Brands list their campaigns in Creator Connections. You get in with $1 in shipped sales or 100 link clicks in a quarter. Quarters end on March 31, June 30, September 30 and December 31.',
           'Share links to your videos where you already have an audience. Never buy through your own links or ask friends or family to. Amazon doesn’t allow it.',
-          'Since December 2026 brands seem to favour creators who have already filmed for them. So film several products from the same few brands.',
-          'New campaigns open to everyone on day 8 and are mostly full by day 10. Look every day.')),
+          'Since December 2026 brands seem to favor creators who have already filmed for them. So film several products from the same few brands.',
+          'Creators report that new campaigns open to everyone on day 8 and are nearly full by day 10. So look every day.')),
       step('Buy for campaigns', 'Once a brand accepts you',
         ul(h('li', 'Order a product only when the campaign pays 10% or more, has at least 60 days left and still has budget. ', h('a', { href: '#campaigns' }, 'Rank your campaigns'), ' does the sums.'),
           'Check the product page again before you order. A free spot can be gone in a week.',
@@ -49,7 +49,7 @@ export function mount(el) {
           li('Take the time you need, but at least 30 seconds.', 'Length on its own makes little difference now. Keeping people watching does.'),
           li('Say the product’s name several times,', 'and make sure the video still makes sense without sound.'),
           li('Write a title of 50 to 60 characters,', 'ideally the question a buyer would ask.'),
-          li('Tag the exact size and colour you show.', 'Since April 2026 a sale of any other version pays nothing.')),
+          li('Tag the exact size and color you show.', 'Since April 2026 a sale of any other version pays nothing.')),
         h('p', 'A new video usually needs two to three weeks before it settles into a spot. Between 40% and 57% of all videos never get one.')),
       more('What gets a video rejected',
         ul('Prices, discounts, coupons or “today only”.', 'Showing only the box, photos or the maker’s own footage.', 'Health claims, “safe”, or words such as “dupe” and “fake”.', 'Music you don’t have the rights to. Leave music out.', 'A child alone in the picture. An adult has to be there too.', 'The same video uploaded twice.', 'Voices or people made with AI, unless you tick the box that says so.'),
@@ -80,13 +80,15 @@ const step = (title, time, body) => h('li', h('h2', title), h('small', time), bo
 
 function calendar() {
   const now = new Date();
-  const all = Object.entries(data.seasons).map(([type, s]) => ({ type, ...timing(s, now) }));
+  const same = new Set(); // some types are two names for one thing and share a curve
+  const all = Object.entries(data.seasons).filter(([, s]) => { const k = s.months.join(); if (same.has(k)) return false; same.add(k); return true; })
+    .map(([type, s]) => ({ type: type.replace(/^3d /, '3D ').replace(/^led /, 'LED '), ...timing(s, now) }));
   const inSeason = all.filter((x) => x.state === 'on').sort((a, b) => b.date - a.date);
   const next = all.filter((x) => (x.state === 'soon' || x.state === 'later') && (x.date - now) / 86400000 <= 100).sort((a, b) => a.date - b.date);
   const by = new Map(); for (const x of next) { const k = +x.date; by.set(k, [...(by.get(k) || []), x.type]); }
   return [
     h('p', 'A video needs time to settle in, so film before the season starts. These are the last sensible days to film for the coming peaks.'),
-    h('div.scroll', h('table', h('thead', h('tr', h('th', 'Film by'), h('th', 'Products'))), h('tbody', [...by].map(([d, types]) => h('tr', h('td', shortDate(new Date(d))), h('td', types.join(', '))))))),
+    h('div.scroll', h('table.dates', h('thead', h('tr', h('th', 'Film by'), h('th', 'Products'))), h('tbody', [...by].map(([d, types]) => h('tr', h('td', shortDate(new Date(d))), h('td', types.join(', '))))))),
     inSeason.length ? h('p', h('b', 'In season now, and still worth filming: '), inSeason.map((x) => `${x.type} (until ${shortDate(x.date)})`).join(', '), '.') : null,
     h('p', `The other ${plural(all.filter((x) => x.state === 'all').length, 'product type')} the app knows sell fairly evenly all year.`),
   ];

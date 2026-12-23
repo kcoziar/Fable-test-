@@ -53,7 +53,7 @@ async function start(saved) {
   data.rescore();
   show(location.hash.slice(1) || saved?.tab, false);
   paintStatus();
-  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  window.addEventListener('hashchange', () => { const name = location.hash.slice(1); if (TABS[name]) show(name); });
 }
 
 const hot = window.claude?.hot;

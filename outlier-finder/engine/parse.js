@@ -141,7 +141,7 @@ function first(re, html) {
   return m ? m[1] : null;
 }
 
-// Every size and colour on the listing. Commission only counts for the exact variant tagged,
+// Every size and color on the listing. Commission only counts for the exact variant tagged,
 // so a listing with 40 variants leaks far more sales than one with two.
 export function parseVariants(html) {
   const map = /"dimensionToAsinMap"\s*:\s*(\{[^{}]*\})/.exec(html);

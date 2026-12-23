@@ -22,7 +22,8 @@ export const ASSUMPTIONS = {
   returnsFlagged: 0.25, // same, when Amazon shows "Frequently returned item"
   resale: 0.4, // share of the price you get back by selling the product after filming (a guess: change it to yours)
   daysUntilLive: 45, // approval, shipping, filming and Amazon's review
-  months: 6, // the forecast is the average month over this many months, and a purchase must pay for itself within them
+  months: 6, // the forecast is the average month over this many months
+  minGain: 25, // buying a product to film is only worth it if this much should be left after its cost within those months
   maxGrowth: 2.5, // an off-season product is never assumed to grow more than this
 };
 
@@ -30,7 +31,7 @@ export const TOP_SPOTS = 5; // influencer spots in the top gallery
 
 const DAY = 86400000;
 const CLOSED_BRANDS = /^(apple|beats|amazon|amazon basics|ring|blink|eero|kindle|echo)\b/i;
-const BULKY = /mattress(?! (pad|topper|cover|protector))|bed frame|sofa|couch|sectional|loveseat|gazebo|pergola|\bshed\b|greenhouse|dome tent|patio (furniture|set|dining)|conversation set|treadmill|walking pad|elliptical|rowing machine|exercise bike|refrigerator|freezer|dresser|wardrobe|armoire|hot tub|trampoline|playset|tv stand|fireplace|storage cabinet|vanity (desk|set|table)|makeup vanity|gas grill|pellet grill|smoker|mini split|canopy|air conditioner|dining table|bookshelf|loft bed|bunk bed|deck box|swing set|basketball hoop|fire pit table/i;
+const BULKY = /mattress(?! (pad|topper|cover|protector))|bed frame|\bvanity\b|weight bench|cat tree|(office|desk|gaming) chair|softener salt|sofa|couch|sectional|loveseat|gazebo|pergola|\bshed\b|greenhouse|dome tent|patio (furniture|set|dining)|conversation set|treadmill|walking pad|elliptical|rowing machine|exercise bike|refrigerator|freezer|dresser|wardrobe|armoire|hot tub|trampoline|playset|tv stand|fireplace|storage cabinet|gas grill|pellet grill|smoker|mini split|canopy|air conditioner|dining table|bookshelf|loft bed|bunk bed|deck box|swing set|basketball hoop|fire pit table/i;
 const HEALTH = /red light|led (face )?mask|light therapy|massag|tens unit|blood pressure|posture|pain relief|supplement|weight loss|hair (re)?growth|acne|snor|thermometer|heating pad|compression|ipl\b|hair removal|water filter|air purifier|humidifier|pregnan|orthopedic/i;
 const KIDS = /\bkids?\b|toddler|\bbaby\b|infant|\bcrib\b|stroller|car seat|children/i;
 
@@ -98,7 +99,7 @@ export function spotChance(room, bought = 1000) {
   return { top, low };
 }
 
-// Commission only counts when the shopper buys the exact size and colour you tagged.
+// Commission only counts when the shopper buys the exact size and color you tagged.
 const variantKeep = (n) => (n <= 1 ? 1 : n <= 5 ? 0.9 : n <= 15 ? 0.75 : n <= 40 ? 0.6 : 0.5);
 // Brand videos play first, so a long line of them delays yours.
 const brandDrag = (n) => (n <= 1 ? 1 : n === 2 ? 0.95 : n === 3 ? 0.85 : 0.7);
@@ -158,6 +159,8 @@ export function scoreProduct(p, {
     campaign,
     perSale: { base: p.price * rate, campaign: p.price * (rate + bonus) },
     cost,
+    // What is left of the expected earnings over the forecast after paying for the product.
+    gain: { base: base.likely * ASSUMPTIONS.months - cost, campaign: campaign.likely * ASSUMPTIONS.months - cost },
     // Months until the expected earnings cover that cost, without and with a campaign.
     payback: { base: cost / base.likely, campaign: cost / campaign.likely },
     // Sales credited to you that cover the full price, if you keep the product.
@@ -178,8 +181,8 @@ function verdict(s) {
   if (s.returnedBadge || s.room.state === 'closed' || s.unavailable) return 'skip';
   if (s.base.likely < 1) return 'skip'; // under a dollar a month is not worth 20 minutes of work
   if (s.room.state === 'open' || s.room.state === 'nearly') {
-    if (s.payback.base <= ASSUMPTIONS.months) return 'buy';
-    if (s.payback.campaign <= ASSUMPTIONS.months) return 'campaign';
+    if (s.gain.base >= ASSUMPTIONS.minGain) return 'buy';
+    if (s.gain.campaign >= ASSUMPTIONS.minGain) return 'campaign';
   }
   return 'own';
 }
@@ -195,7 +198,7 @@ export function flags(s) {
   if (s.listedDays != null && s.listedDays <= 120) list.push('newListing');
   if (!s.rateKnown) list.push('rateGuess');
   if ((s.offers || 1) >= 3) list.push('manySellers');
-  if (BULKY.test(text)) list.push('bulky');
+  if (BULKY.test(`${text} ${s.type || ''}`)) list.push('bulky');
   if (HEALTH.test(text)) list.push('healthClaims');
   if (KIDS.test(text)) list.push('kids');
   if ((s.trend ?? 0) >= 0.25) list.push('rising');
@@ -228,7 +231,7 @@ export function calibrate(results) {
   if (used.length < CALIBRATE_FROM) return { scale: 1, videos: used.length, ready: false };
   const actual = used.reduce((t, r) => t + r.actual, 0);
   const predicted = used.reduce((t, r) => t + r.predicted, 0);
-  // Pull towards 1 while there are few videos, so a single lucky hit does not double every estimate.
+  // Pull toward 1 while there are few videos, so a single lucky hit does not double every estimate.
   const trust = used.length / (used.length + 30);
   const scale = Math.min(5, Math.max(0.1, 1 + (actual / predicted - 1) * trust));
   return { scale, videos: used.length, ready: true };

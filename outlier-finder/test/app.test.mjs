@@ -117,6 +117,14 @@ test('filters, budget, spreadsheet and hiding', { skip }, async () => {
   await page.fill('#budget', '300');
   await page.click('.budget button');
   assert.match(await page.textContent('#budget-out h2'), /products? for \$/);
+  const profit = await page.textContent('#budget-out p');
+  await page.fill('#resale', '60');
+  await page.press('#resale', 'Tab');
+  await page.waitForFunction((old) => document.querySelector('#budget-out p').textContent !== old, profit);
+  assert.equal(await page.evaluate(() => window.db.prefs.main.resale), 0.6);
+  await page.fill('#resale', '40');
+  await page.press('#resale', 'Tab');
+  await page.waitForFunction((old) => document.querySelector('#budget-out p').textContent === old, profit);
   await page.click('#picks-list .listhead button');
   await page.waitForFunction(() => window.saved.length === 1);
   const file = await page.evaluate(() => window.saved[0]);

@@ -57,7 +57,7 @@ function paint() {
   const bar = (name, v, own) => h(`div${own ? '.own' : ''}`, h('span', name), h('div.track', h('i', { style: `width:${Math.max(0.6, (v / top) * 100)}%` })), h('b', count(v)));
   fill($('plan-goal'), h('figure.chart', h('figcaption', `New videos a week needed to hold ${money(GOAL)} a month`),
     h('div.hbars', need.map(([name, v]) => bar(`${name} results`, v)), bar('Your pace', p.videosPerWeek, true)),
-    h('p.small', 'Videos fade by about 13% a month, so you have to keep adding new ones. What changes the picture is earning more from each video: better products, more campaigns and dearer items.')));
+    h('p.small', 'Videos fade by about 13% a month, so you have to keep adding new ones. What changes the picture is earning more from each video: better products, more campaigns and more expensive items.')));
 }
 // The three months around one, so a single December doesn't stand for a whole year.
 const around = (rows, m) => { const part = rows.slice(Math.max(0, m - 2), m + 1); return part.reduce((t, r) => t + r.profit, 0) / part.length; };
@@ -75,7 +75,7 @@ function levers() {
     h('h2', 'What moves your income most'),
     h('ol',
       li('Get into campaigns.', 'On a $100 home product the normal commission is $3 a sale. With a 10% campaign it’s $13.'),
-      li('Choose dearer products.', 'The same number of sales on a $200 product pays four times as much as on a $50 one.'),
+      li('Choose more expensive products.', 'The same number of sales on a $200 product pays four times as much as on a $50 one.'),
       li('Go where the spots are free.', `In our scan ${percent(0.46)} of new releases still had a free creator spot. Among bestsellers it was ${percent(0.017, 1)}.`),
       li('Keep going.', 'Most of the first year’s videos earn little on their own. The library is what pays, and it has to be topped up.')),
     h('h2', 'What to expect in the first year'),

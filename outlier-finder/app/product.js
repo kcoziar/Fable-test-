@@ -46,7 +46,12 @@ const multiple = (s) => (s.multiple >= 1.5 ? `${s.multiple >= 10 ? Math.round(s.
 
 export function row(s, { main = 'campaign', action = saveButton(s), note } = {}) {
   const has = (f) => s.flags?.includes(f);
-  const other = main === 'campaign' ? `${money(s.base?.likely)} without` : `${money(s.campaign?.likely)} with one`;
+  const amount = {
+    gain: () => [s.gain.campaign, `profit in ${ASSUMPTIONS.months} months with a campaign`, `${money(s.campaign.likely)} a month`],
+    campaign: () => [s.campaign.likely, 'a month with a campaign', `${money(s.base.likely)} without`],
+    base: () => [s.base.likely, 'a month, no campaign', `${money(s.campaign.likely)} with one`],
+  }[main];
+  const [big, label, other] = s.usable ? amount() : [];
   const tags = [multiple(s), when(s), has('fillingFast') && 'Filling up fast', has('newListing') && `Listed ${s.listed}`, has('bulky') && 'Big item', s.from === 'you' && 'Checked by you'];
   return h('li.row', { 'data-asin': s.asin },
     h('button.open', { type: 'button', onclick: () => openProduct(s.asin) },
@@ -56,15 +61,18 @@ export function row(s, { main = 'campaign', action = saveButton(s), note } = {})
         h('small', [price(s.price), s.bought ? `${count(s.bought)}+ bought last month` : 'Sales not shown', s.category].filter(Boolean).join(' · ')),
         note ? h('small.note', note) : null,
         h('span.tags', tags.filter(Boolean).map((t) => h('span', t)))),
-      s.usable ? h('span.money', h('b', money(s[main].likely)), h('small', main === 'campaign' ? 'a month with a campaign' : 'a month, no campaign'), h('small', other)) : h('span.money', h('small', 'Can’t be scored yet'))),
+      s.usable ? h('span.money', h('b', money(big)), h('small', label), h('small', other)) : h('span.money', h('small', 'Can’t be scored yet'))),
     action);
 }
 
 // ---- saving ----
 
-export function saveVideo(s, extra = {}) {
+// The estimate is kept as it was before any adjustment to your own results, so it can be judged later.
+export function saveVideo(s, bonus = store.get('campaigns', s.asin)?.bonus) {
+  const pay = bonus ? s.rate + bonus : s.rate;
   store.change('videos', s.asin, (old) => old || {
-    title: s.title, price: s.price, status: 'film', added: Date.now(), predicted: s.base?.likely ?? null, ...extra,
+    title: s.title, price: s.price, status: 'film', added: Date.now(), campaign: bonus || undefined,
+    predicted: s.usable ? (s.units.likely * s.price * pay) / data.ownResults().scale : null,
   });
 }
 export function saveButton(s) {
@@ -98,12 +106,13 @@ export const verdictTitle = (s) => VERDICTS[s.verdict] || 'Not enough numbers ye
 
 function verdictReason(s) {
   if (!s.usable) return 'Amazon didn’t show a price or sales figure. Add them under Find more, or check again later.';
-  if (s.verdict === 'buy') return `At this price it should pay for itself in about ${plural(Math.max(1, Math.round(s.payback.base)), 'month')}, and a campaign would only add to that.`;
-  if (s.verdict === 'campaign') return `Without a campaign it takes about ${plural(Math.round(s.payback.base), 'month')} to earn back what it costs. With a 10% campaign it takes about ${plural(Math.max(1, Math.round(s.payback.campaign)), 'month')}.`;
+  const months = (n) => (n > 60 ? 'more than five years' : `about ${plural(Math.max(1, Math.round(n)), 'month')}`);
+  if (s.verdict === 'buy') return `It should pay for itself in ${months(s.payback.base)} and leave about ${money(s.gain.base)} after ${ASSUMPTIONS.months}. A campaign would raise that to about ${money(s.gain.campaign)}.`;
+  if (s.verdict === 'campaign') return `With a 10% campaign it should pay for itself in ${months(s.payback.campaign)} and leave about ${money(s.gain.campaign)} after ${ASSUMPTIONS.months}. Without one it would take ${months(s.payback.base)}, so don’t buy it before a campaign accepts you.`;
   if (s.verdict === 'own') {
     return s.room.state === 'full' || s.room.state === 'unclear'
       ? 'It sells, but there is no clear spot for your video. That’s fine when filming costs you nothing, and a poor reason to spend money.'
-      : 'It’s worth a video, but one video is unlikely to earn back the price.';
+      : 'It’s worth a video, but buying it would leave you little or nothing.';
   }
   if (s.returnedBadge) return 'Amazon marks it as frequently returned. Every return cancels your commission.';
   if (s.unavailable) return 'It’s out of stock.';
@@ -137,7 +146,7 @@ function demandText(s) {
 
 const WARNINGS = {
   manyBrandVideos: (s) => `The brand has ${s.room.brandVideos} videos of its own, and those play before yours.`,
-  manyVariants: (s) => `It comes in ${s.variants} sizes and colours. You’re only paid when the shopper buys the exact one you tagged.`,
+  manyVariants: (s) => `It comes in ${s.variants} sizes and colors. You’re only paid when the shopper buys the exact one you tagged.`,
   holidaySpike: () => 'Holiday shopping lifted last month’s sales. The estimate already allows for the drop afterwards.',
   newListing: (s) => `It was listed around ${s.listed}. New products can take off or vanish, so check that it’s still selling before you buy.`,
   rateGuess: () => 'The commission rate is a guess from its category. Your first earnings report shows the real one.',
@@ -213,7 +222,7 @@ export function openProduct(asin) {
       warnings(s).length ? h('section', h('h3', 'Good to know'), h('ul', warnings(s).map((w) => h('li', w)))) : null,
       s.verdict === 'buy' || s.verdict === 'campaign' ? buyList(s) : null,
       filming(s),
-      real ? h('section', h('h3', 'When you upload'), h('p', 'Tag this exact product code: ', h('code', s.asin), '. You’re only paid for the size and colour you tag.')) : null,
+      real ? h('section', h('h3', 'When you upload'), h('p', 'Tag this exact product code: ', h('code', s.asin), '. You’re only paid for the size and color you tag.')) : null,
       h('p.small', s.checked ? `Numbers read on ${shortDate(s.checked)}${s.ageDays > 30 ? `, ${s.ageDays} days ago. Check again before you buy` : ''}.` : ''),
     ],
     foot: [saveButton(s), real ? again : null, hideButton(s)],

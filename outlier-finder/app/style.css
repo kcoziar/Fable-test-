@@ -86,8 +86,9 @@ footer.wrap { margin-top: 64px; padding-block: 24px 40px; border-top: 1px solid 
 .stages button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .stages button[aria-pressed="true"] small { color: inherit; }
 .filters, .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 14px; }
-.budget { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.budget input[type="number"] { width: 110px; }
+.budget { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.budget span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.budget input[type="number"] { width: 96px; }
 .filter-box { border: 0 !important; }
 .filter-box > summary { padding-block: 10px; font-weight: 600; justify-content: flex-start; min-height: 44px; }
 @media (min-width: 861px) {
@@ -132,6 +133,7 @@ button.open:hover .what b { text-decoration: underline; text-underline-offset: 3
 .what b { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tags:empty { display: none; }
+.run .tags span, .shopping .tags span { background: var(--bg); }
 .tags span { font-size: 13px; line-height: 1.3; padding: 3px 8px; border-radius: 6px; background: var(--wash); }
 .money { display: grid; text-align: end; line-height: 1.35; }
 .money b { font: 600 24px/1.1 var(--head); font-variant-numeric: tabular-nums; }
@@ -212,7 +214,7 @@ progress { width: 100%; height: 10px; accent-color: var(--go); }
 .video { padding-block: 12px; flex-wrap: wrap; }
 .video .what { flex: 1 1 300px; }
 .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.controls .field { width: 160px; }
+.controls .field { width: 184px; }
 
 /* ---- charts ---- */
 .chart { margin: 0; display: grid; gap: 12px; align-content: start; }
@@ -239,6 +241,7 @@ progress { width: 100%; height: 10px; accent-color: var(--go); }
 table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th, td { text-align: start; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: 14px; font-weight: 600; }
+.dates td:first-child { white-space: nowrap; width: 88px; }
 
 /* ---- guide ---- */
 .steps { list-style: none; padding: 0; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 32px 56px; }
@@ -313,3 +316,4 @@ details .prose { padding-bottom: 24px; }
   .stack td:first-child::before { content: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+main:focus { outline: 0; }

@@ -118,25 +118,3 @@ export function setupSheet() {
   sheet.addEventListener('close', () => { const f = closed; closed = null; sheet.replaceChildren(); f?.(); });
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); }); // a tap beside the panel
 }
-
-// ---- files ----
-
-let downloads;
-export async function canDownload() {
-  if (downloads === undefined) downloads = await window.claude?.use?.('downloads').catch(() => null) ?? null;
-  return Boolean(downloads);
-}
-const cell = (v) => {
-  const text = v == null ? '' : String(v);
-  const safe = /^[=+\-@]/.test(text) && !/^-?[\d.]+$/.test(text) ? `'${text}` : text; // stops spreadsheets running text as a formula
-  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-};
-export async function saveCsv(filename, rows) {
-  if (!(await canDownload())) { toast('Files can’t be saved from this view.'); return; }
-  try {
-    await downloads.save({ filename, data: rows.map((r) => r.map(cell).join(',')).join('\r\n') });
-    toast(`Saved ${filename}.`);
-  } catch (e) {
-    if (e?.code !== 'declined') toast('The file could not be saved. Try again in a moment.');
-  }
-}

@@ -8,7 +8,7 @@ const maps = Object.fromEntries(NAMES.map((n) => [n, new Map()]));
 const ready = Object.fromEntries(NAMES.map((n) => [n, false]));
 const early = []; // changes made before the saved lists arrived
 const queued = new Map(); // document path -> newest value still to be written
-const writing = new Set();
+const sending = new Map(); // document path -> value on its way
 const listeners = new Set();
 let db = null;
 
@@ -39,12 +39,12 @@ function save(name, id, value) {
 
 // One write at a time for each document. If it changes again meanwhile, only the newest version follows.
 async function write(path) {
-  if (writing.has(path)) return;
-  writing.add(path);
+  if (sending.has(path)) return;
   try {
     while (queued.has(path)) {
       const value = queued.get(path);
       queued.delete(path);
+      sending.set(path, value);
       const send = () => (value === null ? db.doc(path).delete() : db.doc(path).set(value));
       try { await send(); } catch (e) {
         if (e?.code !== 'unavailable') throw e;
@@ -59,7 +59,7 @@ async function write(path) {
       ? 'Your storage is full, so the last change was not saved. Delete some old videos or checks first.'
       : 'The last change could not be saved. Reload the page and try it again.';
     tell('status');
-  } finally { writing.delete(path); }
+  } finally { sending.delete(path); }
 }
 
 function applyEarly(name) {
@@ -98,10 +98,12 @@ export async function connect() {
   for (const name of NAMES) {
     db.collection(name).onSnapshot((snap) => {
       const next = new Map(snap.docs.map((d) => [d.id, d.data()]));
-      for (const [path, value] of queued) { // newer than what the server knows
+      const put = (id, value) => { if (value === null) next.delete(id); else if (value !== undefined) next.set(id, value); };
+      for (const [path, value] of [...sending, ...queued]) { // newer than what the server knows
         const [n, id] = path.split('/');
-        if (n === name) { if (value === null) next.delete(id); else next.set(id, value); }
+        if (n === name) put(id, value);
       }
+      if (snap.metadata.fromCache && !ready[name]) for (const e of early) if (e.name === name) put(e.id, e.fn(copy(next.get(e.id))));
       maps[name] = next;
       if (!snap.metadata.fromCache && !ready[name]) {
         ready[name] = true;

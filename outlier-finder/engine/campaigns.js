@@ -99,14 +99,14 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   if (campaign.budgetLeft != null && campaign.budgetLeft < RULES.lowBudget) say('The budget is nearly used up, so the bonus could stop any day.');
   if (days > 0 && paidDays < RULES.shortest) say(`Only ${paidDays} days of bonus would be left once your video has settled in.`);
   if (s.returnedBadge) say('Amazon marks it as frequently returned, and returns cancel your commission.');
-  if (s.room.state === 'full') say('All five influencer spots are taken, so a new video has to push one out.');
+  if (s.room.state === 'full') say('All five creator spots are taken, so a new video has to push one out.');
   if (s.room.state === 'none') say('The brand has no video of its own, so there is no gallery for yours.');
-  if (s.room.state === 'open' || s.room.state === 'nearly') say(`${5 - s.room.taken} of 5 influencer spots are free.`);
+  if (s.room.state === 'open' || s.room.state === 'nearly') say(`${5 - s.room.taken} of 5 creator spots are free.`);
   if (campaign.slotsLeft > 0 && campaign.slotsLeft <= RULES.lowSlots) say('Very few places are left. Accept it now or leave it.');
   if (days >= RULES.comfortable) say(`${days} days left is enough time.`);
 
   if (over || s.returnedBadge || s.room.state === 'closed') out.verdict = 'skip';
-  else if (!campaign.own && out.profit > 0 && paidDays >= RULES.shortest) out.verdict = 'buy';
+  else if (!campaign.own && out.profit >= ASSUMPTIONS.minGain && paidDays >= RULES.shortest) out.verdict = 'buy';
   else if (campaign.own) out.verdict = 'film';
   else out.verdict = 'accept'; // costs nothing to accept, film it only if you can borrow it
   return out;

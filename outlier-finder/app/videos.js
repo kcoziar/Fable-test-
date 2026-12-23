@@ -1,12 +1,12 @@
 // Your videos from idea to income, and how they do against the estimates.
 
 import {
-  h, $, fill, button, select, field, money, plural, toast, saveCsv, canDownload, ymd,
+  h, $, fill, button, select, field, money, plural, ymd,
 } from './ui.js';
+import { readCsv, saveCsv, canDownload } from './csv.js';
 import * as store from './store.js';
 import * as data from './data.js';
 import { openProduct } from './product.js';
-import { readCsv } from './find.js';
 import { CALIBRATE_FROM } from '../engine/score.js';
 
 const STEPS = [['film', 'To film'], ['ordered', 'Ordered'], ['filmed', 'Filmed'], ['uploaded', 'Uploaded'], ['live', 'Live on Amazon']];
@@ -130,7 +130,7 @@ function reportForm() {
       h('p', `The file has ${money(sum(all))} from ${plural(all.length, 'product')}. ${tracked.length} of them are in My videos.`),
       tracked.length ? h('div.actions', button('Replace the totals', () => apply(false), 'go'), button('Add to the totals', () => apply(true))) : null,
       rest.length ? h('p', `${plural(rest.length, 'other product')} earned you ${money(sum(rest))}. `, button('Add them to My videos', () => {
-        for (const [a, r] of rest) change(a, () => ({ title: r.title || data.product(a)?.title || a, status: 'live', added: Date.now(), predicted: data.product(a)?.base?.likely ?? null, liveOn: null, earned: Math.round(r.earned * 100) / 100 }));
+        for (const [a, r] of rest) change(a, () => ({ title: r.title || data.product(a)?.title || a, status: 'live', added: Date.now(), predicted: null, liveOn: null, earned: Math.round(r.earned * 100) / 100 }));
         done(`Added ${plural(rest.length, 'video')}.`);
       }, 'small')) : null);
   } });
