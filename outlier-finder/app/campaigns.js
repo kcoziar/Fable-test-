@@ -40,7 +40,7 @@ function keepAll(list) {
     // The same campaign with newer details, or another one that you haven't accepted yet?
     const same = old && (news.bonus ?? old.bonus) === old.bonus && (!old.ends || (news.ends ?? old.ends) === old.ends);
     if (old && !same && beats(old, { bonus: old.bonus, ...news }, ymd())) { kept++; continue; }
-    const known = same ? { ...old, ...(news.budgetLeft != null ? { emptyOn: undefined } : {}) } : { own: old?.own || false };
+    const known = same ? { ...old, ...(news.budgetLeft != null ? { emptyOn: undefined } : {}) } : { own: old?.own || false, myCost: old?.myCost ?? null };
     store.change('campaigns', asin, () => ({ own: false, ...known, ...news, added: old?.added || Date.now() }));
     if (same && old.accepted) setBonus(asin, store.get('campaigns', asin));
   }
@@ -110,15 +110,16 @@ function accept(c) {
 }
 
 const answer = (c) => (c.ask && c.verdict === 'accept' ? 'ask' : c.verdict);
+const words = (c) => (!c.accepted ? VERDICT[answer(c)] : c.ask && c.verdict === 'buy' ? 'Ask for a free one, or buy it' : NEXT[answer(c)]);
 
 function line(c) {
   const s = data.product(c.asin);
-  const facts = [c.bonus ? `${percent(c.bonus, 1)} bonus` : 'No bonus rate', c.earn && `${money(c.perSale)} a sale`, c.salesToCover ? `${plural(c.salesToCover, 'sale')} to cover its cost` : null, c.ends ? `ends ${shortDate(c.ends)}` : 'no end date', c.budgetLeft != null && `${price(c.budgetLeft)} left`, c.slotsLeft != null && `${plural(c.slotsLeft, 'place')} left`];
+  const facts = [c.bonus ? `${percent(c.bonus, 1)} bonus` : 'No bonus rate', c.earn && `${money(c.perSale)} a sale`, c.myCost != null && !c.own && `costs you ${money(c.myCost)}`, c.salesToCover ? `${plural(c.salesToCover, 'sale')} to cover its cost` : null, c.ends ? `ends ${shortDate(c.ends)}` : 'no end date', c.budgetLeft != null && `${price(c.budgetLeft)} left`, c.slotsLeft != null && `${plural(c.slotsLeft, 'place')} left`];
   return h('li.row.camp', { 'data-asin': c.asin },
     h('div.open',
       s ? h('span.spotbox', spots(s.room), h('small', spotWords(s.room))) : h('span.spotbox', h('small', 'Not checked')),
       h('span.what',
-        h(`strong.is-${answer(c)}`, (c.accepted ? NEXT : VERDICT)[answer(c)]),
+        h(`strong.is-${answer(c)}`, words(c)),
         s ? h('button.linklike', { type: 'button', onclick: () => openProduct(c.asin) }, s.title || c.asin) : h('b', c.asin),
         h('small', facts.filter(Boolean).join(' · ')),
         h('small.note', c.reasons.join(' '))),
@@ -140,13 +141,13 @@ async function look(asin, b) {
 }
 
 function edit(c) {
-  const input = (name, props) => h('input', { name, id: `c-${name}`, ...props });
+  const input = (name, props) => h('input', { name, id: `c-${name}`, ...props }); const normal = data.product(c.asin)?.cost;
   openSheet({
     title: data.product(c.asin)?.title || c.asin,
     body: h('form', { id: 'camp-edit', onsubmit: (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(e.target)); const number = (x) => (x === '' || x == null ? null : Number(x));
-      store.change('campaigns', c.asin, (old) => ({ ...old, bonus: v.bonus ? Number(v.bonus) / 100 : null, ends: v.ends || null, budgetLeft: number(v.budget), slotsLeft: number(v.slots), own: v.own === 'on', emptyOn: number(v.budget) === (c.budgetLeft ?? null) ? old?.emptyOn : undefined }));
+      store.change('campaigns', c.asin, (old) => ({ ...old, bonus: v.bonus ? Number(v.bonus) / 100 : null, ends: v.ends || null, budgetLeft: number(v.budget), slotsLeft: number(v.slots), own: v.own === 'on', myCost: number(v.cost), emptyOn: number(v.budget) === (c.budgetLeft ?? null) ? old?.emptyOn : undefined }));
       if (c.accepted) setBonus(c.asin, v.bonus ? store.get('campaigns', c.asin) : null);
       closeSheet();
     } },
@@ -155,6 +156,7 @@ function edit(c) {
       field('Ends', input('ends', { type: 'date', value: c.ends || '' })),
       field('Budget left $', input('budget', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: c.budgetLeft ?? '' })),
       field('Places left', input('slots', { type: 'number', min: 0, inputmode: 'numeric', value: c.slotsLeft ?? '' }))),
+    field('Your cost $', input('cost', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: c.myCost ?? '' }), `Only if you’d pay less than the normal price, because it’s used or the brand gives you a discount: what you’d pay, less what you’d get when you sell it again.${normal ? ` Left empty, the app counts ${money(normal)}.` : ''}`),
     h('label.check', { for: 'c-own' }, Object.assign(h('input', { type: 'checkbox', name: 'own', id: 'c-own' }), { checked: Boolean(c.own) }), 'I have this product, can borrow it or get it free')),
     foot: [h('button.btn.go', { type: 'submit', form: 'camp-edit' }, 'Save'), button('Remove campaign', () => { store.change('campaigns', c.asin, () => null); if (c.accepted && !over(c)) setBonus(c.asin, null); closeSheet(); }, 'quiet')],
   });

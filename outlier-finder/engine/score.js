@@ -26,7 +26,7 @@ export const ASSUMPTIONS = {
   returns: 0.07, // share of orders sent back, which cancels the commission
   returnsFlagged: 0.25, // same, when Amazon shows "Frequently returned item"
   salesTax: 0.075, // average US sales tax, which you pay on top of the price
-  resale: 0.4, // share of the price you get back by selling the product after filming (a guess: change it to yours)
+  resale: 0.25, // share of the price you get back by selling the product after filming (a guess, kept low: change it to yours)
   daysUntilLive: 45, // approval, shipping, filming and Amazon's review
   payback: 6, // a purchase must pay for itself within this many months
   year: 12, // profits are counted over a video's first year

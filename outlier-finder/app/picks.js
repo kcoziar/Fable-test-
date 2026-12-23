@@ -19,10 +19,10 @@ const STAGES = [
     text: () => 'First join the Amazon Influencer Program. Then upload three videos about things you own and sign up for onsite commissions, Amazon’s pay for videos on its product pages. Don’t buy anything yet. For these three it doesn’t matter whether a spot is free, and anything at home that Amazon sells will do.' },
   { id: 'approved', label: 'Approved, no campaigns yet', small: 'Film what you own, best first', show: 'own', sort: 'base', orders: true,
     title: 'Film what you own, best first',
-    text: () => 'Brand campaigns open after a quarter with $1 in shipped sales or 100 link clicks, and new creators find few of them at first. So buy nothing to film yet, and get many videos live.' },
+    text: () => 'Brand campaigns open after a quarter with $1 in shipped sales or 100 link clicks, and new creators find few of them at first. So buy nothing to film yet. Film what you own, then what family, friends and neighbors let you use, and get many videos live.' },
   { id: 'campaigns', label: 'I can join campaigns', small: 'Ask or buy, then film', show: 'worth', sort: 'gain', asks: true,
-    title: 'Accept a campaign, then buy one of these',
-    text: () => `Start with products you’ve filmed: their campaigns cost you nothing. In Associates Central, open Promotions, then Creator Connections, and search for the brand. Paste its campaign on the Campaigns page, and order the product only if the answer is “Accept, then buy it”.${howMuchLonger()} Few products pass that test. Many more are worth filming if the brand sends you a free one, so ask.` },
+    title: 'Accept a campaign, then get one of these',
+    text: () => `Start with products you’ve filmed: their campaigns cost you nothing. For the ones below, open Creator Connections (in Associates Central under Promotions), search for the brand and paste its campaign on the Campaigns page. If the answer is “Accept, then buy it”, accept it and ask the brand for a free one. Order the product only if that fails.${howMuchLonger()} Many more products are worth filming if the brand sends you one.` },
 ];
 
 // How long campaigns for the products worth buying usually have to run

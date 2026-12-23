@@ -1,31 +1,39 @@
-// Asking a brand for a free product. Creator Connections lets you message a brand once you've accepted
-// its campaign, and brands decide for themselves whether they send anything.
+// Asking a brand for a free product. Each brand decides for itself. In Creator Connections you can message it once
+// you've accepted its campaign. Before you can join campaigns there's the contact form on its website.
 
 import { h, field, money, copyButton } from './ui.js';
 import * as store from './store.js';
-import { nameFor } from '../engine/brief.js';
+import { askMessage, plainLink } from '../engine/message.js';
 
-export const askMessage = (s, video = store.prefs().myVideo) => [
-  `Hi! I’ve accepted your campaign for the ${nameFor(s)} (${s.asin}).`,
-  'I film short, honest videos for Amazon product pages, and this page still has room for one.',
-  'Would you send me a sample? I’ll use it and show how it works.',
-  video ? `\nHere’s one of my videos: ${video}` : null,
-  '\nThank you!',
-].filter(Boolean).join(' ').replace(/ \n/g, '\n');
+const HINT = 'It’s added to the message and saved for the next one. Your Store ID is left out, because Amazon doesn’t allow affiliate links in messages nobody asked for.';
 
 // `campaign`: the one you've accepted for it, as scoreCampaign() returns it
 export function askBrand(s, campaign) {
-  const text = h('blockquote', askMessage(s));
+  const accepted = Boolean(campaign) || store.prefs().stage === 'campaigns';
+  const text = h('blockquote');
   const link = h('input', { type: 'url', id: 'my-video', inputmode: 'url', placeholder: 'https://www.amazon.com/vdp/…', value: store.prefs().myVideo || '',
-    oninput: () => { text.textContent = askMessage(s, link.value.trim()); },
-    onchange: () => store.setPrefs({ myVideo: link.value.trim() || null }) });
+    oninput: () => write(), onchange: () => store.setPrefs({ myVideo: plainLink(link.value) }) });
+  const box = field('Link to one of your videos', link, HINT);
+  function write() {
+    const video = plainLink(link.value);
+    text.textContent = askMessage(s, { video, accepted });
+    box.querySelector('small').textContent = link.value.trim() && !video ? 'This link is short or not complete. Open the video and copy the full address from your browser.' : HINT;
+  }
+  write();
   return [
-    h('p', `If it costs you nothing, a video of it should bring in about ${money(campaign?.earn.likely ?? s.ifFree)} in its first year${campaign ? '' : ' with a 10% campaign'}.`),
+    h('p', `If it costs you nothing, a video of it should bring in about ${money(campaign?.earn.likely ?? s.ifFree)} in its first year${campaign ? '' : ` with a 10% campaign, and about ${money(s.gain.base + s.cost)} without one`}.`),
+    h('p', 'Most brands say no or don’t answer. Two experienced creators get 5 to 10 products for every 100 messages. So keep filming other things while you wait.'),
     h('p', campaign ? 'Tap the message icon at the top right of Creator Connections, next to “Help”, and send the brand this:'
-      : 'Accept the brand’s campaign first. Then you can send it a message: tap the icon at the top right of Creator Connections, next to “Help”.'),
+      : accepted ? 'Accept the brand’s campaign first. You can’t leave it again, but there’s no penalty if you never post a video. Then tap the message icon at the top right of Creator Connections, next to “Help”, and send this:'
+        : 'You can ask before you’re able to join campaigns. Amazon lets creators write to makers directly, so send this through the contact form on the brand’s website:'),
     text,
-    field('Link to one of your videos', link, 'It’s added to the message, and saved for the next one.'),
+    box,
     copyButton(() => text.textContent, 'Copy message'),
-    h('p.small', 'Not every brand answers. If you take a sample, use it in every video for that campaign, and say in the video that you got it for free.'),
+    h('details', h('summary', 'If the brand says yes'), h('ul',
+      h('li', 'Give it only your name and address. Never pay anything, and never share card or bank details.'),
+      h('li', 'Promise an honest video, not praise, and never a customer review. Amazon can close your account for reviews in return for products.'),
+      h('li', 'Film it soon, while there are free spots. Use that exact item in every video for the campaign.'),
+      h('li', 'Near the start of the video, say which brand gave it to you and that you earn a commission. Show the word “Ad”.'),
+      h('li', 'Note its price on Amazon that day. For tax it counts as income.'))),
   ];
 }

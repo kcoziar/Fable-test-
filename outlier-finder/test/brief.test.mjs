@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { FAMILIES, GENERAL, familyOf, brief } from '../engine/brief.js';
+import { askMessage, plainLink } from '../engine/message.js';
 import { rankProducts } from '../engine/score.js';
 import { unpack } from '../engine/pack.js';
 
@@ -134,4 +135,22 @@ test('a thing nobody has a word for goes by the start of its own title', () => {
   // Too long for a title: the brand and the last two words
   assert.equal(titles('GameSir G7 Pro 8K PC Wireless Gaming Controller for Esports', 'GameSir')[1], 'GameSir gaming controller: size, setup and first use');
   for (const t of titles('', '')) assert.ok(t.length <= 60 && /this product/i.test(t));
+});
+
+test('the message to a brand names the product and offers no review', () => {
+  const s = { asin: 'B0TEST0001', brand: 'Acme', title: 'Acme 50 ft Garden Hose, Heavy Duty', type: 'garden hose' };
+  const first = askMessage(s); const later = askMessage(s, { accepted: true, video: 'https://www.amazon.com/vdp/abc' });
+  assert.match(first, /your Acme garden hose \(B0TEST0001\)/); assert.doesNotMatch(first, /accepted|http/);
+  assert.match(later, /accepted your campaign for the Acme garden hose \(B0TEST0001\)/); assert.match(later, /\n\nHere’s one of my videos: https:\/\/www\.amazon\.com\/vdp\/abc\n\n/);
+  for (const text of [first, later]) { assert.doesNotMatch(text, /review|undefined|null/i); assert.ok(text.length < 600, `${text.length} characters`); }
+});
+
+test('links for brands carry no Store ID', () => {
+  const plain = {
+    'https://www.amazon.com/vdp/abc123?ref=dp_vse_rvc_0&tag=me-20&product=B0TEST0001': 'https://www.amazon.com/vdp/abc123?product=B0TEST0001',
+    'https://www.amazon.com/shop/me/ref=cm_sw_x?linkCode=ll1&linkId=9&ascsubtag=2': 'https://www.amazon.com/shop/me',
+    ' www.youtube.com/watch?v=abc ': 'https://www.youtube.com/watch?v=abc',
+  };
+  for (const [typed, link] of Object.entries(plain)) assert.equal(plainLink(typed), link);
+  for (const typed of ['', null, 'my video', 'https://', 'https://a.co/d/abc', 'amzn.to/abc', 'https://www.amzn.com/abc', 'abc']) assert.equal(plainLink(typed), null, typed);
 });

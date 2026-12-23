@@ -241,7 +241,7 @@ test('filters, budget, spreadsheet and hiding', { skip }, async () => {
   await page.press('#resale', 'Tab');
   await page.waitForFunction((old) => document.querySelector('#budget-out p').textContent !== old, profit);
   assert.equal(await page.evaluate(() => window.db.prefs.main.resale), 0.6);
-  await page.fill('#resale', '40');
+  await page.fill('#resale', '25');
   await page.press('#resale', 'Tab');
   await page.waitForFunction((old) => document.querySelector('#budget-out p').textContent === old, profit);
   // What you've ordered already isn't suggested again
@@ -523,7 +523,10 @@ test('brands can be asked for a free product', { skip }, async () => {
   const message = () => page.textContent('.ask blockquote');
   assert.ok((await message()).includes(`(${asin})`)); assert.doesNotMatch(await message(), /undefined|null|\[|https?:/);
   await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.copied = t; }; });
-  await page.fill('#my-video', 'https://www.amazon.com/vdp/abc123');
+  await page.fill('#my-video', 'https://a.co/d/abc123');
+  assert.doesNotMatch(await message(), /a\.co/); assert.match(await page.textContent('#my-video-hint'), /copy the full address/);
+  await page.fill('#my-video', 'https://www.amazon.com/vdp/abc123?tag=me-20');
+  assert.doesNotMatch(await message(), /me-20/);
   await page.click('.ask >> text=Copy message');
   assert.equal(await page.evaluate(() => window.copied), await message()); assert.match(await message(), /amazon\.com\/vdp\/abc123/);
   await page.waitForFunction(() => window.db.prefs.main.myVideo === 'https://www.amazon.com/vdp/abc123');
@@ -542,12 +545,32 @@ test('brands can be asked for a free product', { skip }, async () => {
   await ask.click();
   assert.match(await message(), /\(B0GZ268RN1\)[^]*vdp\/abc123/);
   await page.keyboard.press('Escape');
+  // Bought used it costs far less, and then buying it can pay
   await page.click(`${line} >> text="Edit"`);
+  await page.fill('#c-cost', '40');
+  await page.click('.sheet-foot >> text=Save');
+  await page.waitForFunction(() => window.db.campaigns.B0GZ268RN1.myCost === 40);
+  assert.match(await page.textContent(`${line} strong`), /^Ask for a free one, or buy it$/); assert.match(await page.textContent(line), /costs you \$40/);
+  assert.equal(await ask.count(), 1, 'a free one is still better');
+  await page.click(`${line} >> text="Edit"`);
+  assert.equal(await page.inputValue('#c-cost'), '40');
   await page.check('#c-own');
   await page.click('.sheet-foot >> text=Save');
   await page.waitForFunction(() => window.db.campaigns.B0GZ268RN1.own === true);
   assert.equal(await ask.count(), 0);
   await close(page);
+});
+
+test('what a brand is asked depends on where you are', { skip }, async () => {
+  for (const [stage, how] of [['start', null], ['approved', /contact form on the brand’s website/], ['campaigns', /Accept the brand’s campaign first/]]) {
+    const page = await open('picks', { stored: { prefs: { main: { stage } } } });
+    if (await page.locator('.filter-box:not([open])').count()) await page.click('.filter-box summary');
+    await page.selectOption('#pick-show', 'ask');
+    await page.click('#picks-list .row .open');
+    assert.equal(await page.locator('.ask').count(), how ? 1 : 0, stage);
+    if (how) { assert.match(await page.textContent('.ask'), how); assert.equal(/accepted your campaign/.test(await page.textContent('.ask blockquote')), stage === 'campaigns'); }
+    await close(page);
+  }
 });
 
 test('live checks ask first, then scan, save and show results', { skip }, async () => {

@@ -26,10 +26,10 @@ function waitFor({ step, own }) {
 
 // How many more days a campaign has to run before buying the product for it pays off.
 // null: at this bonus even a long campaign isn't enough.
-export function daysNeeded(s, bonus) {
+export function daysNeeded(s, bonus, cost = s.cost) {
   const { payback } = ASSUMPTIONS; const sales = s.units.likely * s.price;
   if (!bonus || s.avoid || !hasRoom(s)) return null;
-  const missing = s.cost - sales * s.rate * fullMonths(payback); // what the bonus has to bring in
+  const missing = cost - sales * s.rate * fullMonths(payback); // what the bonus has to bring in
   const months = missing > 0 ? monthsToEarn(missing, sales * bonus) : 0;
   return months > payback ? null : waitFor({}) + Math.max(RULES.shortest, Math.ceil(months * 30));
 }
@@ -201,7 +201,8 @@ const WHY_NOT = {
   filling: 'All five creator spots will probably be taken before your video is live.',
 };
 
-// campaign: { asin, bonus, ends, budgetLeft, slotsLeft, own, step }   s: the product after scoreProduct()
+// campaign: { asin, bonus, ends, budgetLeft, slotsLeft, own, myCost, step }   s: the product after scoreProduct()
+// myCost: what the product costs you once you've resold it, if you'd buy it used or at a discount
 export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   const days = campaign.ends ? Math.max(0, Math.ceil((Date.parse(`${campaign.ends}T23:59:59`) - asOf.getTime()) / DAY)) : null;
   const begins = campaign.starts ? Math.max(0, Math.ceil((Date.parse(`${campaign.starts}T00:00:00`) - asOf.getTime()) / DAY)) : 0;
@@ -218,10 +219,11 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   const total = (level) => earned(s.units[level] * s.price, { rate: s.rate, bonus: campaign.bonus, months: year, bonusMonths: paidDays / 30 });
   out.earn = { low: total('low'), likely: total('likely'), high: total('high') };
   out.perSale = s.price * (s.rate + campaign.bonus);
-  out.cost = own ? 0 : s.cost;
+  const cost = campaign.myCost ?? s.cost;
+  out.cost = own ? 0 : cost;
   out.profit = out.earn.likely - out.cost;
-  out.salesToCover = own ? 0 : Math.ceil(s.cost / (out.perSale * (1 - ASSUMPTIONS.returns)));
-  out.needed = own ? null : daysNeeded(s, campaign.bonus);
+  out.salesToCover = own ? 0 : Math.ceil(cost / (out.perSale * (1 - ASSUMPTIONS.returns)));
+  out.needed = own ? null : daysNeeded(s, campaign.bonus, cost);
   if (out.needed) out.needed += wait - ready; // no bonus before it starts
 
   const low = campaign.budgetLeft != null && campaign.budgetLeft < RULES.lowBudget;
@@ -254,6 +256,7 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
     else if (lasts < out.needed) say(`At this pace its budget lasts about ${lasts} more days. To earn back what the product costs, you need ${out.needed}.`);
     else { out.verdict = days == null ? 'check' : 'buy'; out.value = out.profit; }
   }
+  if (out.verdict === 'buy' && out.ask) say(campaign.accepted ? 'Ask the brand for a free one first.' : 'Once you’ve accepted it, ask the brand for a free one first.');
   if (out.verdict === 'buy') say('Before you order, check that there’s budget left, a creator spot is still free and “Sold by” names the seller who runs the campaign. Other sellers’ sales pay no bonus.');
   return out;
 }

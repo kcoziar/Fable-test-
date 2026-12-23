@@ -228,12 +228,15 @@ function seasonStrip(s) {
 const recalls = (s) => (/^(?!.*(cushion|cover)).*\bcar seats?\b/i.test(`${s.category} ${s.title}`) ? 'nhtsa.gov/recalls' : 'cpsc.gov/Recalls'); // two agencies
 
 const have = (s) => (store.get('videos', s.asin)?.status || 'film') !== 'film' || store.get('campaigns', s.asin)?.own;
+// Until your videos can show on product pages, there's nothing to offer a brand
+const asks = (s) => worthAsking(s) && !have(s) && store.prefs().stage !== 'start';
 
 function buyList(s) {
   const where = `In Associates Central, open Promotions, then Creator Connections, and search for ${s.brand || 'the brand'}.`;
   return h('section', h('h3', 'Before you spend money'), h('ol',
     s.verdict === 'campaign' ? [
       h('li', `${where} Accept a campaign for this product and paste it on the Campaigns page. Buy only if the answer there is “Accept, then buy it”. No campaign, no purchase.`),
+      asks(s) ? h('li', 'Once you’ve accepted it, ask the brand for a free one with the message above. Buy it only if it says no or hasn’t answered after a few days.') : null,
       h('li', `The campaign has to run long enough to earn back what you pay: ${howLong(s)}.`),
       h('li', 'On the product page, look at “Sold by”. It should name the seller who runs the campaign, usually the brand. Other sellers’ sales pay no bonus.'),
       h('li', 'If it’s your first campaign, buy only this one. Order more only once the report inside Creator Connections shows income from it. The tab of that name in your earnings report leaves out videos on Amazon.'),
@@ -257,7 +260,7 @@ function filming(s) {
     h('p', h('b', 'To compare: '), b.compare),
     h('h4', 'Titles to choose from'),
     h('ul.titles', b.titles.map((t) => h('li', h('span', t), copyButton(t)))),
-    h('p.small', `Film for at least 30 seconds. Near the start, say “I earn a commission if you buy this” and show it on screen. With a campaign or a free product, say that too and show the word “Ad”. No prices, discounts or music.`));
+    h('p.small', `Film for at least 30 seconds. Near the start, say “I earn a commission if you buy this” and show it on screen. If the brand gave you the product or pays a campaign bonus, say that too, with its name, and show the word “Ad”. No prices, discounts or music.`));
 }
 
 export function openProduct(asin, { checkNow = false } = {}) {
@@ -275,7 +278,7 @@ export function openProduct(asin, { checkNow = false } = {}) {
       h('section', h('h3', spotWords(s.room)), spots(s.room, 1.7), h('p', roomText(s))),
       h('section', h('h3', 'Demand'), h('p', demandText(s)), s.usable ? seasonStrip(s) : null),
       warnings(s).length ? h('section', h('h3', 'Good to know'), h('ul', warnings(s).map((w) => h('li', w)))) : null,
-      worthAsking(s) && !have(s) ? h('section.ask', h('h3', 'Ask the brand for a free one'), askBrand(s)) : null,
+      asks(s) ? h('section.ask', h('h3', 'Ask the brand for a free one'), askBrand(s)) : null,
       s.verdict === 'buy' || s.verdict === 'campaign' ? buyList(s) : null,
       filming(s),
       real ? h('section', h('h3', 'When you upload'), h('p', 'Tag the exact model, size and color you filmed. If it’s this one, use ', h('code', s.asin), '.')) : null,

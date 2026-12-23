@@ -10,7 +10,7 @@ It's written for someone who is just starting. You don't need to know any of the
 |---|---|
 | Picks | Products in the best order for where you are now: not approved yet, approved, or able to join campaigns. Enter a budget and it chooses what to buy. A second list shows what’s only worth filming if the brand sends it to you for free |
 | Find | Checks new products live, reads your Amazon order history to show what you already own, or takes numbers you type in |
-| Campaigns | Paste Creator Connections campaigns and see which ones deserve a video, after the cost of the product. For the rest there’s a message that asks the brand for a free one |
+| Campaigns | Paste Creator Connections campaigns and see which ones deserve a video, after the cost of the product. If you'd buy it used, enter what it costs you. There’s also a message that asks the brand for a free one |
 | Videos | Follows each video from idea to earnings, reads Amazon's earnings report, and adjusts the estimates to your own results |
 | Plan | Shows what your number of videos a week could bring in, month by month, at three levels |
 | Guide | How the program works, what gets videos rejected, what to film when, tax basics and sources |
