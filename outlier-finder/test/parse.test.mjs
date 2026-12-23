@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseProductPage, parseBought, parseUsd, parseVideoRow, parseImageBlock, videoMaker, guessBrandVideos,
-  parseRanks, parseVariants, parseVideoDate, parseDuration, fromLightCheck, fromSearchCard, decodeEntities, brandFromTitle
+  parseRanks, parseVariants, parseVideoBadge, parseVideoDate, parseDuration, fromLightCheck, fromSearchCard, decodeEntities, brandFromTitle
 } from '../engine/parse.js';
 import { categoryOf } from '../engine/pack.js';
+import { videoRoom } from '../engine/score.js';
 
 // Everything below is made up. It copies the structure of a product page, not anyone's content.
 const video = (over = {}) => ({
@@ -132,6 +133,19 @@ test('live check gives the same fields', () => {
   assert.deepEqual(p.crumbs, ['Home & Kitchen', 'Fans']);
   assert.equal(fromLightCheck({ title: null }, 'B0TEST0009'), null);
   assert.equal(fromLightCheck(null, 'B0TEST0009'), null);
+});
+
+test('a page with just one video says “VIDEO”, without a number', () => {
+  const own = video({ aciContentId: 'amzn1.ive.seller.video.abc', creatorType: 'Seller' });
+  const full = parseProductPage(page({ badge: 'VIDEO', row: [own] }), 'B0TEST0001');
+  const live = fromLightCheck({ title: 'Acme Fan', badge: 'VIDEO', row: JSON.stringify([own]), group: null, groupId: 'gl_home' }, 'B0TEST0009');
+  for (const p of [full, live]) {
+    assert.equal(p.videoBadge, 1);
+    assert.equal(p.brandVideos, 1);
+    assert.equal(videoRoom(p, Date.now()).state, 'open'); // the best kind of page: the brand has a video and no creator does
+  }
+  assert.equal(live.productGroup, 'home');
+  assert.deepEqual(['12 VIDEOS', ' 2 Videos ', '360° VIEW', '', null].map(parseVideoBadge), [12, 2, null, null, null]);
 });
 
 test('search cards ignore foreign prices', () => {

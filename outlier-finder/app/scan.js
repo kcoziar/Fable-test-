@@ -80,9 +80,10 @@ const readList = (result) => {
 };
 
 // One product page -> a record for the list, or null when Amazon showed something else.
+// onlyMainContent is off because the box with the stock and the seller counts as a side column.
 export async function checkPage(asin, signal) {
   const found = await call('firecrawl_scrape', {
-    url: `https://www.amazon.com/dp/${asin}?psc=1`, formats: ['parse'], parseOptions: { rules: LIGHT_RULES }, domainTools: false, maxAge: 0, objective: GOAL,
+    url: `https://www.amazon.com/dp/${asin}?psc=1`, formats: ['parse'], parseOptions: { rules: LIGHT_RULES }, onlyMainContent: false, domainTools: false, maxAge: 0, objective: GOAL,
   }, readPage, signal);
   return fromLightCheck(found, asin);
 }

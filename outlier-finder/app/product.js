@@ -309,7 +309,7 @@ async function recheck(s, b) {
   data.keep(page, s);
   data.rescore();
   if (b.isConnected) openProduct(s.asin); // unless you've moved on meanwhile
-  toast(page.price ? 'Up to date.' : 'Checked. Amazon hid the price, so the old one is still used.');
+  toast(page.price || page.unavailable ? 'Up to date.' : 'Checked. Amazon hid the price, so the old one is still used.');
 }
 
 // ---- permission for live checks ----

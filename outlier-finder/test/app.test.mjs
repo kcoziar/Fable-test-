@@ -32,7 +32,7 @@ test.before(async () => {
 test.after(async () => { await browser?.close(); server?.close(); });
 
 // Runs inside the page, before the app
-function pretend({ stored = {}, mode = 'cloud', fail = null, broken = null, delay = 0 }) {
+function pretend({ stored = {}, mode = 'cloud', fail = null, broken = null, delay = 0, pages = {} }) {
   const data = {}; for (const [k, v] of Object.entries(stored)) data[k] = { ...v };
   const watchers = []; window.calls = []; window.saved = []; window.db = data;
   const send = (name) => { for (const w of watchers) if (w.name === name) w.next({ docs: Object.entries(data[name] || {}).map(([id, d]) => ({ id, data: () => Object.freeze(structuredClone(d)) })), metadata: { fromCache: false } }); };
@@ -51,7 +51,7 @@ function pretend({ stored = {}, mode = 'cloud', fail = null, broken = null, dela
   const mcp = { async callTool(srv, tool, input) {
     window.calls.push({ srv, tool, input });
     if (fail) throw Object.assign(new Error('no'), { code: fail, retryable: false });
-    if (tool === 'firecrawl_scrape') { const asin = /dp\/(\w{10})/.exec(input.url)[1]; if (asin.endsWith('9')) throw Object.assign(new Error('x'), { code: 'tool_error' }); return answer(asin.endsWith('8') ? { parsed: { title: null } } : { parsed: page(asin) }); }
+    if (tool === 'firecrawl_scrape') { const asin = /dp\/(\w{10})/.exec(input.url)[1]; if (pages[asin]) return answer({ parsed: pages[asin] }); if (asin.endsWith('9')) throw Object.assign(new Error('x'), { code: 'tool_error' }); return answer(asin.endsWith('8') ? { parsed: { title: null } } : { parsed: page(asin) }); }
     const cap = input.calls[0].capability;
     const results = Array.from({ length: 12 }, (_, i) => ({ asin: `B0TESTNEW${i % 10}`.slice(0, 10), title: i < 9 ? `Grill ${i}` : null, rank: i + 1, price: { amount: 100 + i, currency: 'USD' }, bought_past_month: cap.includes('search') ? '1K+' : undefined }));
     return answer({ data: { alexandria: [{ data: { results } }] } });
@@ -67,6 +67,7 @@ async function open(tab = 'picks', options = {}, width = 1240, scheme = 'light')
   page.problems = [];
   page.on('pageerror', (e) => page.problems.push(e.message));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  if (options.now) await page.clock.setFixedTime(options.now);
   await page.addInitScript(pretend, options);
   await page.goto(`${base}#${tab}`);
   await page.waitForSelector('.screen');
@@ -648,6 +649,45 @@ test('turning on live checks from a product leads back to it', { skip }, async (
     assert.ok(await page.evaluate(() => document.querySelector('.sheet-foot').getBoundingClientRect().top - document.querySelector('#sheet > .toast').getBoundingClientRect().bottom) >= 8, 'the buttons stay free');
     await close(page);
   }
+});
+
+test('checking a product again changes nothing when its page is still the same', { skip }, async () => {
+  const all = JSON.parse(fs.readFileSync(path.join(ROOT, 'app/data/products.json'), 'utf8'));
+  const chosen = [
+    all.find((r) => r.badge === 1 && r.variants > 5), // a single video, many sizes
+    all.find((r) => r.badge > 6 && r.brandVideos === 2 && r.row.length < 10 && !r.row.some((v) => v[0] === 'b')), // brand videos that the row doesn't show
+    all.find((r) => r.dontBuy === 'slow' && r.badge), // its sales have dropped
+    all.find((r) => r.sellers >= 3 && r.badge && r.group),
+  ].filter(Boolean);
+  // The same page as a short check sees it: no brand, group or sellers, and only the size that is open
+  const ID = { i: 'amzn1.vse.video.1', b: 'amzn1.ive.seller.video.1', c: 'amzn1.productreview.1', a: 'amzn1.ive.video.1' };
+  const day = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const short = (r) => ({
+    title: r.title, brand: null, price: `$${r.price}`, bought: `${r.bought}+ bought in past month`, badge: r.badge === 1 ? 'VIDEO' : `${r.badge} VIDEOS`,
+    row: JSON.stringify(r.row.map((v) => { const [, maker, seconds, date] = /^(\w)(\d*)(?:@(.+))?$/.exec(v); return { aciContentId: ID[maker], formattedDuration: `0:${seconds}`, videoAge: date && day(date) }; })),
+    group: null, groupId: null, crumbs: [], variants: [r.asin], returned: r.returned ? 'Frequently returned item' : null, availability: null, seller: null,
+  });
+  const sold = all.find((r) => r.badge === 1 && !chosen.includes(r)); // and one that has sold out since
+  const pages = Object.fromEntries([...chosen, sold].map((r) => [r.asin, short(r)]));
+  Object.assign(pages[sold.asin], { price: null, availability: 'Currently unavailable. We don’t know when or if this item will be back in stock.' });
+  const page = await open('picks', { now: `${chosen[0].checked}T12:00:00`, pages, stored: { prefs: { main: { stage: 'campaigns', live: true } } } });
+  const panel = () => page.evaluate(() => [...document.querySelectorAll('#sheet .facts, #sheet .verdict, #sheet section')].map((e) => e.textContent));
+  for (const r of [...chosen, sold]) {
+    const row = `.row[data-asin="${r.asin}"] .open`;
+    await page.fill('#pick-q', r.asin);
+    await page.waitForSelector(`${row}, .elsewhere button`);
+    if (!await page.locator(row).count()) await page.click('.elsewhere button');
+    await page.click(row);
+    const before = await panel(); assert.ok(before.length > 5);
+    await page.click('.sheet-foot button:has-text("Recheck")');
+    await page.waitForFunction((a) => window.db.found?.[a], r.asin);
+    await page.waitForFunction(() => document.querySelector('#sheet > .toast.on')?.textContent === 'Up to date.');
+    if (r === sold) assert.match(await page.textContent('#sheet .verdict'), /out of stock/);
+    else assert.deepEqual(await panel(), before, `${r.asin} ${r.title}`);
+    await page.keyboard.press('Escape');
+  }
+  assert.ok(await page.evaluate(() => window.calls.every((c) => c.input.onlyMainContent === false))); // or the service leaves out the stock
+  await close(page);
 });
 
 test('a broken connection is explained and stops the scan', { skip }, async () => {

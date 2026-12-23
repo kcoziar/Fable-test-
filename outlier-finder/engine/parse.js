@@ -109,6 +109,12 @@ export function parseImageBlock(html) {
   };
 }
 
+// "7 VIDEOS" -> 7. With just one video the badge has no number: "VIDEO".
+export function parseVideoBadge(text) {
+  const m = /(\d+)?\s*VIDEOS?\b/i.exec(plainText(text));
+  return m ? Number(m[1] || 1) : null;
+}
+
 // Amazon's "7 VIDEOS" badge counts up to 5 brand, 5 influencer and 10 customer videos, and it
 // only appears once the brand has a video of its own. When the brand's own list is not readable,
 // work out its size from the badge and the row below. Where the answer was known, this
@@ -161,11 +167,11 @@ export function parseFirstAvailable(html) {
 export function parseProductPage(html, asinHint = null) {
   const asin = asinHint || first(/&landingAsin=([A-Z0-9]{10})/, html);
   const title = plainText(first(/id="productTitle"[^>]*>([\s\S]*?)<\/span>/, html));
-  const badge = first(/id="videoCount"[^>]*>\s*(\d+)\s*VIDEO/i, html);
+  const badge = parseVideoBadge(first(/id="videoCount"[^>]*>([^<]*)</, html));
   const block = parseImageBlock(html);
   const rowJson = first(/data-video-items="([^"]*)"/, html);
   const row = rowJson ? parseVideoRow(decodeEntities(rowJson)) : [];
-  const videoBadge = badge ? Number(badge) : block.total;
+  const videoBadge = badge ?? block.total;
 
   const crumbHtml = first(/id="wayfinding-breadcrumbs_feature_div"([\s\S]*?)<\/ul>/, html) || '';
   const crumbs = [...crumbHtml.matchAll(/<a[^>]*>([\s\S]*?)<\/a>/g)].map((m) => plainText(m[1])).filter(Boolean);
@@ -250,6 +256,7 @@ export const LIGHT_RULES = {
   badge: '#videoCount',
   row: '.video-items-metadata@data-video-items',
   group: '[data-gl-product-group]@data-gl-product-group',
+  groupId: '[data-gl-product-group-id]@data-gl-product-group-id', // some pages use this name instead
   crumbs: { selector: '#wayfinding-breadcrumbs_feature_div a', type: 'list' },
   variants: { selector: '#twister-plus-inline-twister li[data-asin]', type: 'list', output: '@data-asin' },
   returned: '.ripers-hrr-badge-title',
@@ -263,8 +270,7 @@ export function fromLightCheck(found, asin) {
   const title = plainText(found?.title);
   if (!title) return null;
   const row = found.row ? parseVideoRow(found.row) : [];
-  const badge = /(\d+)\s*VIDEO/i.exec(found.badge || '');
-  const videoBadge = badge ? Number(badge[1]) : 0;
+  const videoBadge = parseVideoBadge(found.badge) || 0;
   const variants = Array.isArray(found.variants) ? new Set(found.variants.filter(Boolean)).size : 0;
   return {
     asin,
@@ -273,7 +279,7 @@ export function fromLightCheck(found, asin) {
     price: parseUsd(found.price),
     bought: parseBought(found.bought),
     crumbs: (Array.isArray(found.crumbs) ? found.crumbs : []).map(plainText).filter(Boolean),
-    productGroup: /^gl_([a-z_]+)$/.exec(found.group || '')?.[1] || null,
+    productGroup: /^gl_([a-z_]+)$/.exec(found.group || found.groupId || '')?.[1] || null,
     variants: Math.max(1, variants),
     returnedBadge: Boolean(plainText(found.returned)),
     unavailable: /currently unavailable/i.test(found.availability || ''),

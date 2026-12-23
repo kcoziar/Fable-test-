@@ -165,7 +165,7 @@ function handForm() {
     field('“Bought in past month”', h('select', { name: 'bought', id: 'h-bought' }, BADGES.map((b) => h('option', { value: b }, `${count(b)}+`)))),
     field('Category', h('select', { name: 'rate', id: 'h-rate', required: true }, h('option', { value: '' }, 'Choose'), Object.entries(RATES).map(([k, r]) => h('option', { value: k }, `${r.label} (${percent(r.onsite, 2)})`)))),
     field('Sizes and colors', h('input', { name: 'variants', id: 'h-variants', type: 'number', min: 1, value: 1, inputmode: 'numeric' })),
-    field('Does the brand have a video?', h('select', { name: 'brandVideo', id: 'h-brand', required: true }, h('option', { value: '' }, 'Choose'), h('option', { value: 'yes' }, 'Yes'), h('option', { value: 'no' }, 'No')), 'Yes if “Videos” shows under the photos.'),
+    field('Does the brand have a video?', h('select', { name: 'brandVideo', id: 'h-brand', required: true }, h('option', { value: '' }, 'Choose'), h('option', { value: 'yes' }, 'Yes'), h('option', { value: 'no' }, 'No')), 'Yes if “VIDEO” or a number of videos shows under the photos.'),
     field('Creator videos', h('select', { name: 'creators', id: 'h-creators', required: true }, h('option', { value: '' }, 'Choose'), [0, 1, 2, 3, 4, 5].map((n) => h('option', { value: n }, n === 5 ? '5 or more' : n))), 'Scroll to the row of videos on the page and count those with a creator’s name.')),
   h('label.check', { for: 'h-returned' }, h('input', { type: 'checkbox', name: 'returned', id: 'h-returned' }), 'It says “Frequently returned item”'),
   h('button.btn', { type: 'submit' }, 'Work it out'));

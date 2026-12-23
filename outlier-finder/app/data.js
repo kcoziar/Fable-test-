@@ -69,14 +69,25 @@ export const score = (record) => {
   return finish(s);
 };
 
-// Give a freshly read page its product type and commission category, and keep it.
+// Give a freshly read page its product type and commission category, and keep it. A live check sees less of
+// a page than the full reading this app came with, so what doesn't change is taken from there.
 export function keep(record, known = {}) {
+  const came = base.get(record.asin) || {};
+  const sameVideos = record.brandVideos && record.videoBadge === came.videoBadge;
   const full = {
     ...record,
+    brand: came.brand || record.brand,
     price: record.price ?? known.price ?? null,
     bought: record.bought ?? known.bought ?? null,
-    type: record.type || matchType(record.title, Object.keys(seasons)),
-    rateKey: record.rateKey || rateKey(record),
+    type: came.type || record.type || matchType(record.title, Object.keys(seasons)),
+    rateKey: record.rateKey || came.rateKey || rateKey(record),
+    productGroup: came.productGroup || record.productGroup,
+    category: came.category || record.category,
+    home: came.home,
+    variants: Math.max(came.variants || 1, record.variants || 1),
+    offers: came.offers,
+    dontBuy: came.dontBuy,
+    brandVideos: sameVideos ? came.brandVideos : record.brandVideos,
     checked: ymd(),
   };
   const { asin: id, from, ...rest } = pack(full);
