@@ -31,7 +31,8 @@ export function spots(room, size = 1) {
       k === 'taken' ? svg('path', { d: `M${x + 7} 10.5v9l7-4.5z` }) : null,
       k === 'free' ? svg('path', { d: `M${x + 10} 10v10M${x + 5} 15h10` }) : null);
   });
-  return svg('svg', { class: 'spots', viewBox: '0 0 120 30', width: 120 * size, height: 30 * size, role: 'img', 'aria-label': spotWords(room) }, tiles);
+  // The same words always stand next to it
+  return svg('svg', { class: 'spots', viewBox: '0 0 120 30', width: 120 * size, height: 30 * size, 'aria-hidden': 'true' }, tiles);
 }
 
 // ---- one line of a list ----
@@ -186,7 +187,7 @@ function seasonStrip(s) {
     h('div.bars', { role: 'img', 'aria-label': `Searches for ${s.type} by month: ${season.months.map((m, i) => `${monthName(i)} ${percent(m)}`).join(', ')} of an average month` },
       season.months.map((m, i) => h(`span${inPeak(i) ? '.peak' : ''}`, { title: `${monthName(i)}: ${percent(m)} of an average month` },
         h('i', { style: `height:${Math.max(4, (m / top) * 64)}px` }), h('small', monthName(i)[0])))),
-    h('small', `Google searches for “${s.type}” in the US, 2022 to 2025. ${when(s) ? `${when(s)}.` : ''}`));
+    h('small', `Google Trends: searches for “${s.type}” in the US, 2022 to 2025. ${when(s) ? `${when(s)}.` : ''}`));
 }
 
 function buyList(s) {
