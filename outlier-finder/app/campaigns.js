@@ -156,7 +156,7 @@ function edit(c) {
       field('Ends', input('ends', { type: 'date', value: c.ends || '' })),
       field('Budget left $', input('budget', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: c.budgetLeft ?? '' })),
       field('Places left', input('slots', { type: 'number', min: 0, inputmode: 'numeric', value: c.slotsLeft ?? '' }))),
-    field('Your cost $', input('cost', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: c.myCost ?? '' }), `Only if you’d pay less than the normal price, because it’s used or the brand gives you a discount: what you’d pay, less what you’d get when you sell it again.${normal ? ` Left empty, the app counts ${money(normal)}.` : ''}`),
+    field('Your cost $', input('cost', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: c.myCost ?? '' }), `Only if you’d pay less than the normal price, because it’s used or the brand gives you a discount. Enter what you’d pay, less what you’d get when you sell it again. If you’d pay $60 and get $40 back, enter 20.${normal ? ` Left empty, the app counts ${money(normal)}.` : ''}`),
     h('label.check', { for: 'c-own' }, Object.assign(h('input', { type: 'checkbox', name: 'own', id: 'c-own' }), { checked: Boolean(c.own) }), 'I have this product, can borrow it or get it free')),
     foot: [h('button.btn.go', { type: 'submit', form: 'camp-edit' }, 'Save'), button('Remove campaign', () => { store.change('campaigns', c.asin, () => null); if (c.accepted && !over(c)) setBonus(c.asin, null); closeSheet(); }, 'quiet')],
   });

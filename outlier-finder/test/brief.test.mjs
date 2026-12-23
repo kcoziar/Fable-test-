@@ -152,5 +152,5 @@ test('links for brands carry no Store ID', () => {
     ' www.youtube.com/watch?v=abc ': 'https://www.youtube.com/watch?v=abc',
   };
   for (const [typed, link] of Object.entries(plain)) assert.equal(plainLink(typed), link);
-  for (const typed of ['', null, 'my video', 'https://', 'https://a.co/d/abc', 'amzn.to/abc', 'https://www.amzn.com/abc', 'abc']) assert.equal(plainLink(typed), null, typed);
+  for (const typed of ['', null, 'my video', 'https://', 'https://a.co/d/abc', 'amzn.to/abc', 'https://www.amzn.com/abc', 'https://bit.ly/abc', 'geni.us/abc', 'abc']) assert.equal(plainLink(typed), null, typed);
 });

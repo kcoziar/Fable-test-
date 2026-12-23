@@ -224,6 +224,8 @@ test('a campaign that doesn’t pay for the product may still be one to ask for 
   assert.equal(c.verdict, 'accept'); assert.equal(c.ask, true); assert.ok(c.value >= 20);
   assert.equal(judge({}, { bonus: 0.5 }).verdict, 'buy'); assert.equal(judge({}, { bonus: 0.5 }).ask, true, 'worth buying, but free is better');
   assert.ok(!judge({}, { own: true }).ask, 'you have it');
+  const small = { price: 70, bought: 500 }; const better = judge(small, { bonus: 0.2 });
+  assert.ok(!judge(small).ask); assert.equal(better.verdict, 'accept'); assert.equal(better.ask, true, 'a better campaign makes it worth asking');
   assert.ok(!judge({ row: six, videoBadge: 7 }).ask, 'no free spot');
   assert.ok(!judge({ price: 15, bought: 100 }).ask, 'too little money');
   assert.ok(!judge({}, { budgetLeft: 100 }).ask, 'no budget left');

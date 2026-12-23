@@ -160,7 +160,7 @@ function paintBudget() {
   if (state.show !== 'worth' || store.prefs().stage !== 'campaigns') { fill(box); return; } // before that, buying anything is too early
   const input = h('input', { type: 'number', id: 'budget', min: 1, step: 'any', inputmode: 'decimal', value: state.budget, placeholder: '500' });
   const back = h('input', { type: 'number', id: 'resale', min: 0, max: 100, step: 'any', inputmode: 'decimal', value: Math.round(store.prefs().resale * 100),
-    onchange: () => { const n = Number(back.value); if (back.value !== '' && n >= 0 && n <= 100) store.setPrefs({ resale: n / 100 }); } });
+    onchange: () => { const n = Number(back.value); if (back.value !== '' && n >= 0 && n <= 100) store.setPrefs({ resale: n / 100 }); else back.value = Math.round(store.prefs().resale * 100); } });
   fill(box, h('form.budget', { onsubmit: (e) => { e.preventDefault(); state.budget = input.value; paintSpend(out); say(out.querySelector('h2, p')?.textContent || ''); } },
     h('span', h('label', { for: 'budget' }, 'I can spend $'), input),
     h('span', h('label', { for: 'resale' }, 'and resell for'), back, '% of the price'),
@@ -171,7 +171,7 @@ function paintBudget() {
 // Not what you've ordered or filmed already, and not what has only a poor campaign
 function toBuy(s) {
   const step = store.get('videos', s.asin)?.status; const campaign = store.get('campaigns', s.asin);
-  return worth(s) && (!step || step === 'film') && (!campaign || ['buy', 'check'].includes(scoreCampaign({ asin: s.asin, ...campaign }, s).verdict));
+  return worth(s) && (!step || step === 'film') && (!campaign || ['buy', 'check'].includes(scoreCampaign({ asin: s.asin, ...campaign, myCost: null }, s).verdict));
 }
 
 function paintSpend(out) {

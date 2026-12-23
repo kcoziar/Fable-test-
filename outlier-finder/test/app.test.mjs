@@ -562,15 +562,46 @@ test('brands can be asked for a free product', { skip }, async () => {
 });
 
 test('what a brand is asked depends on where you are', { skip }, async () => {
-  for (const [stage, how] of [['start', null], ['approved', /contact form on the brand’s website/], ['campaigns', /Accept the brand’s campaign first/]]) {
+  for (const [stage, how] of [[null, null], ['start', null], ['approved', /contact form on the brand’s website/], ['campaigns', /If the brand has a campaign for it, accept that first/]]) {
     const page = await open('picks', { stored: { prefs: { main: { stage } } } });
     if (await page.locator('.filter-box:not([open])').count()) await page.click('.filter-box summary');
     await page.selectOption('#pick-show', 'ask');
     await page.click('#picks-list .row .open');
     assert.equal(await page.locator('.ask').count(), how ? 1 : 0, stage);
-    if (how) { assert.match(await page.textContent('.ask'), how); assert.equal(/accepted your campaign/.test(await page.textContent('.ask blockquote')), stage === 'campaigns'); }
+    if (how) { assert.match(await page.textContent('.ask'), how); assert.doesNotMatch(await page.textContent('.ask blockquote'), /accepted your campaign/); }
     await close(page);
   }
+});
+
+test('an accepted campaign is mentioned wherever you ask from, and nothing is sold to you twice', { skip }, async () => {
+  const page = await open('campaigns', { stored: { prefs: { main: { stage: 'approved' } }, campaigns: { B0H5YWS7J9: { bonus: 0.12, ends: '2099-12-31', budgetLeft: 9000, accepted: '2026-12-20', own: false } } } });
+  const line = '.camp[data-asin="B0H5YWS7J9"]';
+  await page.click(`${line} .linklike`);
+  assert.match(await page.textContent('.ask blockquote'), /accepted your campaign/); assert.match(await page.textContent('.ask'), /Tap the message icon[^]*tick “I have this product”/);
+  assert.match(await page.textContent('#sheet'), /Before you spend money/);
+  await page.keyboard.press('Escape');
+  await page.click(`${line} >> text="Edit"`);
+  await page.check('#c-own');
+  await page.click('.sheet-foot >> text=Save');
+  await page.waitForFunction(() => window.db.campaigns.B0H5YWS7J9.own === true);
+  await page.click(`${line} .linklike`);
+  assert.match(await page.textContent('.verdict'), /^Film it if you have it[^]*you don’t have to buy it/);
+  assert.equal(await page.locator('.ask').count(), 0); assert.doesNotMatch(await page.textContent('#sheet'), /Before you spend money/);
+  await close(page);
+});
+
+test('a campaign that only pays for a used one doesn’t put a new one on the shopping list', { skip }, async () => {
+  const ends = new Date(Date.now() + 71 * 864e5).toISOString().slice(0, 10);
+  const page = await open('picks', { stored: { prefs: { main: { stage: 'campaigns' } }, campaigns: { B0HQJPTM6Z: { bonus: 0.1, ends, budgetLeft: 9000, myCost: 15, own: false } } } });
+  await page.fill('#budget', '500');
+  await page.click('.budget button');
+  await page.waitForSelector('#budget-out .row');
+  assert.equal(await page.locator('#budget-out .row[data-asin="B0HQJPTM6Z"]').count(), 0);
+  // A share that can’t be right is put back
+  for (const wrong of ['', '150', '-5']) { await page.fill('#resale', wrong); await page.press('#resale', 'Tab'); assert.equal(await page.inputValue('#resale'), '25', wrong); }
+  await page.click('#nav a[href="#campaigns"]');
+  assert.match(await page.textContent('.camp[data-asin="B0HQJPTM6Z"] strong'), /^Accept, then buy it$/);
+  await close(page);
 });
 
 test('live checks ask first, then scan, save and show results', { skip }, async () => {

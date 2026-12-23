@@ -146,7 +146,8 @@ function verdictReason(s) {
     if (s.avoid) return 'It’s worth a video if you have it. Don’t buy it, though: see “Good to know” below.';
     return s.room.state === 'full' || s.room.state === 'unclear'
       ? 'It sells, but there is no clear spot for your video. That’s fine when filming costs you nothing, and a poor reason to spend money.'
-      : fromBonus(s) ? `It’s worth a video if you have it. Buy it only if a campaign pays ${fromBonus(s)} or more and runs long enough: ${howLong(s)}.`
+      : have(s) ? 'It’s worth a video, and you don’t have to buy it.'
+      : fromBonus(s) ? `It’s worth a video if you have it. Buy it at the normal price only if a campaign pays ${fromBonus(s)} or more and runs long enough: ${howLong(s)}.`
         : 'It’s worth a video, but buying it would leave you little or nothing.';
   }
   if (s.returnedBadge) return 'Amazon marks it as frequently returned. Every return cancels your commission.';
@@ -229,13 +230,13 @@ const recalls = (s) => (/^(?!.*(cushion|cover)).*\bcar seats?\b/i.test(`${s.cate
 
 const have = (s) => (store.get('videos', s.asin)?.status || 'film') !== 'film' || store.get('campaigns', s.asin)?.own;
 // Until your videos can show on product pages, there's nothing to offer a brand
-const asks = (s) => worthAsking(s) && !have(s) && store.prefs().stage !== 'start';
+const asks = (s) => worthAsking(s) && !have(s) && ['approved', 'campaigns'].includes(store.prefs().stage);
 
 function buyList(s) {
   const where = `In Associates Central, open Promotions, then Creator Connections, and search for ${s.brand || 'the brand'}.`;
   return h('section', h('h3', 'Before you spend money'), h('ol',
     s.verdict === 'campaign' ? [
-      h('li', `${where} Accept a campaign for this product and paste it on the Campaigns page. Buy only if the answer there is “Accept, then buy it”. No campaign, no purchase.`),
+      h('li', `${where} Paste its campaign for this product on the Campaigns page. If the answer there is “Accept, then buy it”, accept it. If not, or if there’s no campaign, don’t buy the product.`),
       asks(s) ? h('li', 'Once you’ve accepted it, ask the brand for a free one with the message above. Buy it only if it says no or hasn’t answered after a few days.') : null,
       h('li', `The campaign has to run long enough to earn back what you pay: ${howLong(s)}.`),
       h('li', 'On the product page, look at “Sold by”. It should name the seller who runs the campaign, usually the brand. Other sellers’ sales pay no bonus.'),
@@ -260,12 +261,13 @@ function filming(s) {
     h('p', h('b', 'To compare: '), b.compare),
     h('h4', 'Titles to choose from'),
     h('ul.titles', b.titles.map((t) => h('li', h('span', t), copyButton(t)))),
-    h('p.small', `Film for at least 30 seconds. Near the start, say “I earn a commission if you buy this” and show it on screen. If the brand gave you the product or pays a campaign bonus, say that too, with its name, and show the word “Ad”. No prices, discounts or music.`));
+    h('p.small', `Film for at least 30 seconds. Near the start, say “I earn a commission if you buy this” and show it on screen. If the brand gave or lent you the product or pays a campaign bonus, say that too, with its name, and show the word “Ad”. No prices, discounts or music.`));
 }
 
 export function openProduct(asin, { checkNow = false } = {}) {
-  const s = data.product(asin);
-  if (!s) return;
+  const found = data.product(asin);
+  if (!found) return;
+  const s = have(found) && ['buy', 'campaign'].includes(found.verdict) ? { ...found, verdict: 'own' } : found; // once you have it, there's nothing to buy
   const real = isAsin(s.asin);
   const again = button(`Recheck (${COST.page} credit)`, () => withLive(() => recheck(s, again), (yes) => openProduct(s.asin, { checkNow: yes })), 'quiet');
   openSheet({

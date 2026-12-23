@@ -17,7 +17,7 @@ export function askMessage(s, { video, accepted } = {}) {
 
 // Amazon allows affiliate links in a message only when someone asked for one. So everything that marks the link as
 // yours is taken out. A short link can't be cleaned, because it hides where it leads: null.
-const SHORT = /^(www\.)?(a\.co|amzn\.(to|com)|amzlink\.to)$/i;
+const SHORT = /^(www\.)?(a\.co|amzn\.(to|com)|amzlink\.to|bit\.ly|tinyurl\.com|geni\.us|urlgeni\.us)$/i;
 const YOURS = /^(tag|ascsubtag|linkcode|linkid|camp|creative|creativeasin|ref_?)$/i;
 export function plainLink(text) {
   const typed = String(text || '').trim();
