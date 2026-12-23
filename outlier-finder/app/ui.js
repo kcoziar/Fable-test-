@@ -117,9 +117,10 @@ export function toast(text) {
 // Tells screen readers about a result that appears elsewhere on the page.
 export const say = (text) => { $('said').textContent = text; };
 
+// `text` can be a function, for a text that changes
 export function copyButton(text, label = 'Copy') {
   const b = button(label, async () => {
-    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Press and hold to copy'; }
+    try { await navigator.clipboard.writeText(typeof text === 'function' ? text() : text); b.textContent = 'Copied'; } catch { b.textContent = 'Press and hold to copy'; }
     setTimeout(() => { b.textContent = label; }, 2500);
   }, 'small');
   return b;

@@ -8,15 +8,16 @@ import * as data from './data.js';
 import { openProduct, saveVideo, setBonus, withLive, spots, spotWords, fromBonus } from './product.js';
 import { checkPage, COST } from './scan.js';
 import { openAt } from './find.js';
+import { askBrand } from './ask.js';
 import { parseCampaigns, scoreCampaign, rankCampaigns, beats } from '../engine/campaigns.js';
 
 let form = { text: '' };
 export const snapshot = () => form;
 
 const VERDICT = {
-  buy: 'Accept, then buy it', film: 'Accept, then film it', join: 'Accept it for the video you have', accept: 'Accept, but don’t buy it', check: 'More details needed', skip: 'Skip',
+  buy: 'Accept, then buy it', film: 'Accept, then film it', join: 'Accept it for the video you have', ask: 'Accept, then ask for a free one', accept: 'Accept, but don’t buy it', check: 'More details needed', skip: 'Skip',
 };
-const NEXT = { ...VERDICT, buy: 'Buy it, then film it', film: 'Film it', join: 'It pays on the video you have', accept: 'Don’t buy it', skip: 'Don’t buy it' }; // once you've accepted
+const NEXT = { ...VERDICT, buy: 'Buy it, then film it', film: 'Film it', join: 'It pays on the video you have', ask: 'Ask the brand for a free one', accept: 'Don’t buy it', skip: 'Don’t buy it' }; // once you've accepted
 
 export function mount(el, saved) {
   if (saved) form = { ...form, ...saved };
@@ -77,7 +78,7 @@ function brands() {
   }
   const list = [...by.values()].sort((a, b) => b.best.gain.campaign - a.best.gain.campaign).slice(0, 25);
   return h('div.way.narrow', h('h2', 'Brands to look up first'),
-    h('p', 'Search for these in Creator Connections. The percentage is the lowest bonus at which buying the product pays off.'),
+    h('p', 'Search for these in Creator Connections. The percentage is the lowest bonus at which buying the product pays off. Many more are worth filming if the brand sends you one: choose “Worth asking for” under ', h('a', { href: '#picks' }, 'Your picks'), '.'),
     h('ul.brands', list.map((b) => h('li', h('b', b.brand), h('span', fromBonus(b.best)), h('button.linklike', { type: 'button', onclick: () => openProduct(b.best.asin) }, b.best.title), copyButton(b.brand, 'Copy name')))));
 }
 
@@ -108,6 +109,8 @@ function accept(c) {
   if (on) { saveVideo(data.product(c.asin)); toast('It’s in My videos, with the bonus.'); } else setBonus(c.asin, null);
 }
 
+const answer = (c) => (c.ask && c.verdict === 'accept' ? 'ask' : c.verdict);
+
 function line(c) {
   const s = data.product(c.asin);
   const facts = [c.bonus ? `${percent(c.bonus, 1)} bonus` : 'No bonus rate', c.earn && `${money(c.perSale)} a sale`, c.salesToCover ? `${plural(c.salesToCover, 'sale')} to cover its cost` : null, c.ends ? `ends ${shortDate(c.ends)}` : 'no end date', c.budgetLeft != null && `${price(c.budgetLeft)} left`, c.slotsLeft != null && `${plural(c.slotsLeft, 'place')} left`];
@@ -115,14 +118,15 @@ function line(c) {
     h('div.open',
       s ? h('span.spotbox', spots(s.room), h('small', spotWords(s.room))) : h('span.spotbox', h('small', 'Not checked')),
       h('span.what',
-        h(`strong.is-${c.verdict}`, (c.accepted ? NEXT : VERDICT)[c.verdict]),
+        h(`strong.is-${answer(c)}`, (c.accepted ? NEXT : VERDICT)[answer(c)]),
         s ? h('button.linklike', { type: 'button', onclick: () => openProduct(c.asin) }, s.title || c.asin) : h('b', c.asin),
         h('small', facts.filter(Boolean).join(' · ')),
         h('small.note', c.reasons.join(' '))),
-      c.earn && c.verdict !== 'skip' ? h('span.money', h('b', money(c.value)), h('small', c.verdict === 'accept' ? 'in a year, if you can borrow it' : c.own ? 'in a year' : 'average profit in a year')) : h('span.money')),
+      c.earn && c.verdict !== 'skip' ? h('span.money', h('b', money(c.value)), h('small', c.verdict === 'accept' ? 'in a year, if you borrow it or get it free' : c.own ? 'in a year' : 'average profit in a year')) : h('span.money')),
     h('div.actions',
       s ? null : button('Type it in', () => openAt('h-title', c.asin), 'small'),
       s ? null : button(`Check product (${COST.page} credit)`, (e) => withLive(() => look(c.asin, e.target)), 'small'),
+      c.accepted && c.ask ? button('Ask for a free one', () => openSheet({ title: 'Ask the brand for a free one', body: h('section.ask', askBrand(s, c)) }), 'small') : null,
       button('Edit', () => edit(c), 'small'),
       c.accepted || (s?.usable && c.bonus && c.verdict !== 'skip') ? button(c.accepted ? 'Accepted' : 'I’ve accepted it', () => accept(c), 'small.done', { 'aria-pressed': c.accepted ? 'true' : 'false' }) : null));
 }
@@ -151,7 +155,7 @@ function edit(c) {
       field('Ends', input('ends', { type: 'date', value: c.ends || '' })),
       field('Budget left $', input('budget', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: c.budgetLeft ?? '' })),
       field('Places left', input('slots', { type: 'number', min: 0, inputmode: 'numeric', value: c.slotsLeft ?? '' }))),
-    h('label.check', { for: 'c-own' }, Object.assign(h('input', { type: 'checkbox', name: 'own', id: 'c-own' }), { checked: Boolean(c.own) }), 'I already have this product or can borrow it')),
+    h('label.check', { for: 'c-own' }, Object.assign(h('input', { type: 'checkbox', name: 'own', id: 'c-own' }), { checked: Boolean(c.own) }), 'I have this product, can borrow it or get it free')),
     foot: [h('button.btn.go', { type: 'submit', form: 'camp-edit' }, 'Save'), button('Remove campaign', () => { store.change('campaigns', c.asin, () => null); if (c.accepted && !over(c)) setBonus(c.asin, null); closeSheet(); }, 'quiet')],
   });
 }

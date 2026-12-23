@@ -6,10 +6,11 @@ import {
 import * as store from './store.js';
 import * as data from './data.js';
 import { checkPage, COST } from './scan.js';
-import { ASSUMPTIONS, TOP_SPOTS, hasRoom } from '../engine/score.js';
+import { ASSUMPTIONS, TOP_SPOTS, hasRoom, worthAsking } from '../engine/score.js';
 import { RATES } from '../engine/rates.js';
 import { brief } from '../engine/brief.js';
 import { daysNeeded } from '../engine/campaigns.js';
+import { askBrand } from './ask.js';
 
 export const amazonUrl = (asin) => `https://www.amazon.com/dp/${asin}?psc=1`;
 export const isAsin = (id) => /^[A-Z0-9]{10}$/.test(id || '');
@@ -65,6 +66,7 @@ export function row(s, { main = 'campaign', action = saveButton(s), note } = {})
     gain: () => [s.gain.campaign, 'profit in a year with a campaign', `${money(s.campaign.likely)} a month at first`],
     campaign: () => [s.campaign.likely, 'a month at first with a campaign', `${money(s.base.likely)} without`],
     base: () => [s.base.likely, 'a month at first, no campaign', `${money(s.campaign.likely)} with one`],
+    free: () => [s.ifFree, 'in a year with a campaign, if it’s free', `${money(s.campaign.likely)} a month at first`],
     needs: () => [fromBonus(s) || 'No', fromBonus(s) ? 'campaign needed to buy it' : 'don’t buy it', `${money(s.campaign.likely)} a month at first at 10%`],
   }[main];
   const [big, label, other] = s.usable ? amount() : [];
@@ -127,7 +129,7 @@ export function saveButton(s) {
 const VERDICTS = {
   buy: 'Worth buying, even on the normal commission',
   campaign: 'Buy it after you accept a campaign for it',
-  own: 'Film it if you have it or can borrow it',
+  own: 'Film it if you have it, borrow it or get it free',
   skip: 'Leave this one',
 };
 // What a product earns doesn't matter for the first three videos, only that the video is easy to get approved
@@ -225,6 +227,8 @@ function seasonStrip(s) {
 
 const recalls = (s) => (/^(?!.*(cushion|cover)).*\bcar seats?\b/i.test(`${s.category} ${s.title}`) ? 'nhtsa.gov/recalls' : 'cpsc.gov/Recalls'); // two agencies
 
+const have = (s) => (store.get('videos', s.asin)?.status || 'film') !== 'film' || store.get('campaigns', s.asin)?.own;
+
 function buyList(s) {
   const where = `In Associates Central, open Promotions, then Creator Connections, and search for ${s.brand || 'the brand'}.`;
   return h('section', h('h3', 'Before you spend money'), h('ol',
@@ -271,6 +275,7 @@ export function openProduct(asin, { checkNow = false } = {}) {
       h('section', h('h3', spotWords(s.room)), spots(s.room, 1.7), h('p', roomText(s))),
       h('section', h('h3', 'Demand'), h('p', demandText(s)), s.usable ? seasonStrip(s) : null),
       warnings(s).length ? h('section', h('h3', 'Good to know'), h('ul', warnings(s).map((w) => h('li', w)))) : null,
+      worthAsking(s) && !have(s) ? h('section.ask', h('h3', 'Ask the brand for a free one'), askBrand(s)) : null,
       s.verdict === 'buy' || s.verdict === 'campaign' ? buyList(s) : null,
       filming(s),
       real ? h('section', h('h3', 'When you upload'), h('p', 'Tag the exact model, size and color you filmed. If it’s this one, use ', h('code', s.asin), '.')) : null,

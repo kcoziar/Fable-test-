@@ -32,6 +32,7 @@ export const ASSUMPTIONS = {
   year: 12, // profits are counted over a video's first year
   campaignMonths: 6, // how long a campaign keeps paying its bonus (they run 1 to 12 months)
   worthFilming: 0.5, // dollars a month at the start; below that a video isn't worth the work
+  worthAsking: 20, // dollars a video should bring in its first year, with a campaign, before you ask a brand for the product
   ahead: 6, // months of the season that count, from the day the video is live
   maxGrowth: 2.5, // an off-season product is never assumed to grow more than this
 };
@@ -212,6 +213,7 @@ export function scoreProduct(p, {
     avoid,
     // What is left of a year's expected earnings after paying for the product, without and with a campaign.
     gain: { base: earned(sales, { rate, months: ASSUMPTIONS.year }) - cost, campaign: earned(sales, { rate, bonus, months: ASSUMPTIONS.year }) - cost },
+    ifFree: earned(sales, { rate, bonus, months: ASSUMPTIONS.year }), // the same with a campaign, if the brand sends it to you
     // Months until the expected earnings cover that cost.
     payback: { base: monthsToEarn(cost, base.likely), campaign: monthsToEarn(cost, campaign.likely) },
     // The lowest campaign bonus at which buying it pays for itself in time. Infinity: don't buy it at any bonus.
@@ -225,6 +227,9 @@ export function scoreProduct(p, {
 }
 
 export const hasRoom = (s) => s.room.state === 'open' || s.room.state === 'nearly';
+
+// Buying these seldom pays, but filming one that costs nothing would.
+export const worthAsking = (s) => s.verdict !== 'skip' && hasRoom(s) && !s.avoid && s.ifFree >= ASSUMPTIONS.worthAsking;
 
 // buy:      worth paying for on the base commission alone
 // campaign: worth paying for only once a Creator Connections campaign for it has accepted you

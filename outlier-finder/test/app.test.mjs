@@ -508,6 +508,48 @@ test('an accepted campaign gives the video its bonus until it ends', { skip }, a
   await close(page);
 });
 
+test('brands can be asked for a free product', { skip }, async () => {
+  const page = await open('picks', { stored: { prefs: { main: { stage: 'campaigns' } } } });
+  const opener = page.locator('#picks-top button', { hasText: 'to ask brands for' });
+  const n = parseInt((await opener.textContent()).replace(/\D+/, ''), 10);
+  await opener.click();
+  assert.equal(await page.textContent('#picks-list h2'), `${n} products`);
+  assert.equal(await page.inputValue('#pick-show'), 'ask');
+  const amounts = await page.$$eval('#picks-list .row .money b', (l) => l.map((b) => Number(b.textContent.replace(/[$,]/g, ''))));
+  assert.ok(amounts.every((x, i) => x >= 20 && (!i || x <= amounts[i - 1])), 'at least $20 in a year, the best first');
+  // The message names the product and is complete without a video of your own
+  const asin = await page.getAttribute('#picks-list .row', 'data-asin');
+  await page.click('#picks-list .row .open');
+  const message = () => page.textContent('.ask blockquote');
+  assert.ok((await message()).includes(`(${asin})`)); assert.doesNotMatch(await message(), /undefined|null|\[|https?:/);
+  await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.copied = t; }; });
+  await page.fill('#my-video', 'https://www.amazon.com/vdp/abc123');
+  await page.click('.ask >> text=Copy message');
+  assert.equal(await page.evaluate(() => window.copied), await message()); assert.match(await message(), /amazon\.com\/vdp\/abc123/);
+  await page.waitForFunction(() => window.db.prefs.main.myVideo === 'https://www.amazon.com/vdp/abc123');
+  assert.equal(await page.evaluate(() => window.db.prefs.main.stage), 'campaigns');
+  await page.keyboard.press('Escape');
+  // A mattress costs more than a campaign brings back. You can write to the brand once you've accepted.
+  await page.click('#nav a[href="#campaigns"]');
+  await page.fill('#camp-text', 'B0GZ268RN1 10% ends Dec 31, 2099 budget left $20,000');
+  await page.click('text=Rank them');
+  const line = '.camp[data-asin="B0GZ268RN1"]';
+  assert.match(await page.textContent(`${line} strong`), /^Accept, then ask for a free one$/);
+  const ask = page.locator(`${line} button`, { hasText: 'Ask for a free one' });
+  assert.equal(await ask.count(), 0);
+  await page.click(`${line} .done`);
+  assert.match(await page.textContent(`${line} strong`), /^Ask the brand for a free one$/);
+  await ask.click();
+  assert.match(await message(), /\(B0GZ268RN1\)[^]*vdp\/abc123/);
+  await page.keyboard.press('Escape');
+  await page.click(`${line} >> text="Edit"`);
+  await page.check('#c-own');
+  await page.click('.sheet-foot >> text=Save');
+  await page.waitForFunction(() => window.db.campaigns.B0GZ268RN1.own === true);
+  assert.equal(await ask.count(), 0);
+  await close(page);
+});
+
 test('live checks ask first, then scan, save and show results', { skip }, async () => {
   const page = await open('find');
   await page.selectOption('#many', '10');

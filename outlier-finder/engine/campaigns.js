@@ -4,7 +4,7 @@
 // ends or its budget runs out. So the bonus is counted for the days that are left once the product
 // has arrived, been filmed and settled into a spot. After that the video earns the normal rate.
 
-import { ASSUMPTIONS, earned, fullMonths, monthsToEarn, hasRoom } from './score.js';
+import { ASSUMPTIONS, earned, fullMonths, monthsToEarn, hasRoom, worthAsking } from './score.js';
 
 export const TIMING = {
   delivery: 7, // only when you have to buy the product
@@ -244,7 +244,8 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
     else if (!made && paidDays < RULES.shortest) say(`Only ${paidDays} ${paidDays === 1 ? 'day' : 'days'} of bonus would be left once your video has settled in.`);
     return out;
   }
-  out.verdict = 'accept'; // costs nothing to accept, film it only if you can borrow it
+  out.verdict = 'accept'; // costs nothing to accept, film it only if you get it free or can borrow it
+  out.ask = worthAsking(s) && out.earn.likely >= ASSUMPTIONS.worthAsking; // brands answer once you've accepted
   if (s.avoid) say(WHY_NOT[s.avoid]);
   else if (!s.unavailable && hasRoom(s)) {
     if (!out.needed) say(`A ${Math.round(campaign.bonus * 1000) / 10}% bonus doesn’t earn back what the product costs.`);

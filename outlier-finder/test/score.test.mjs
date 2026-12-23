@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buyers, videoRoom, spotChance, scoreProduct, rankProducts, calibrate, fullMonths, earned, expectedSoFar, resultOf, ASSUMPTIONS } from '../engine/score.js';
+import { buyers, videoRoom, spotChance, scoreProduct, rankProducts, calibrate, fullMonths, earned, expectedSoFar, resultOf, worthAsking, ASSUMPTIONS } from '../engine/score.js';
 import { matchType, windowIndex, peak, ahead } from '../engine/season.js';
 import { rateKey, RATES } from '../engine/rates.js';
 import { pack, unpack, shortTitle, dontBuy } from '../engine/pack.js';
@@ -131,6 +131,16 @@ test('some products are never worth buying, whatever the numbers say', () => {
   // Two creators a month ago and three more since: by the time your video is live, the spots are gone
   const filling = score({ bought: 20000, row: influencer('2026-12-10', 4), videoBadge: 5 });
   assert.equal(filling.room.state, 'nearly'); assert.equal(filling.avoid, 'filling'); assert.equal(filling.verdict, 'own');
+});
+
+test('a product that isn’t worth buying can be worth asking for', () => {
+  const s = score({ price: 250, bought: 1000 });
+  assert.ok(Math.abs(s.ifFree - (s.gain.campaign + s.cost)) < 1e-9, 'the same earnings, without the cost');
+  assert.equal(s.verdict, 'own'); assert.ok(s.gain.campaign < 0); assert.ok(s.ifFree >= ASSUMPTIONS.worthAsking); assert.equal(worthAsking(s), true);
+  assert.equal(worthAsking(score({ price: 15, bought: 100 })), false, 'too little money');
+  assert.equal(worthAsking(score({ price: 250, bought: 1000, row: influencer('2026-03-01', 6), videoBadge: 7 })), false, 'no free spot');
+  assert.equal(worthAsking(score({ price: 250, bought: 1000, dontBuy: 'woot' })), false, 'the brand isn’t the seller');
+  assert.equal(worthAsking(score({ price: 250, bought: 1000, returnedBadge: true })), false, 'people send it back');
 });
 
 test('tools without a battery and products sold by Woot are recognized', () => {

@@ -99,6 +99,12 @@ export function titlesFor(p, family) {
   return family.titles.map((t) => { const title = best(t, named); return title.length <= LONGEST ? title : best(t, null); });
 }
 
+// "the BIGITTA garden hose", to name it in a sentence
+export function nameFor(p, family = familyOf(p)) {
+  const thing = thingOf(p, family);
+  return (thing === 'product' ? startName(p) : null) || nameOf(p.brand, thing) || (thing === 'product' ? p.title : thing);
+}
+
 export function brief(p = {}) {
   const f = familyOf(p);
   return {

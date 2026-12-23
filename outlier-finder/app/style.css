@@ -200,6 +200,9 @@ dialog::backdrop { background: rgb(8 20 32 / 0.55); }
 .bars i { width: 100%; max-width: 24px; background: var(--edge); border-radius: 4px 4px 0 0; }
 .bars .peak i { background: var(--mark); }
 .brief { background: var(--wash); border-radius: var(--radius); padding: 18px; }
+.ask { display: grid; gap: 12px; }
+.ask blockquote { margin: 0; padding: 14px 16px; background: var(--wash); border-radius: var(--radius); white-space: pre-line; overflow-wrap: anywhere; }
+.ask > .btn { justify-self: start; }
 .titles { list-style: none; padding: 0; }
 .titles li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .titles .btn { flex: none; }
@@ -226,7 +229,7 @@ progress { width: 100%; height: 10px; accent-color: var(--go); }
 .camp { flex-wrap: wrap; padding-bottom: 12px; }
 .camp .open { flex-basis: 100%; padding-bottom: 4px; }
 .camp strong { font: 600 1.125rem/1.2 var(--head); }
-.camp .is-buy, .camp .is-film, .camp .is-join { background: var(--go-soft); justify-self: start; padding: 4px 10px; border-radius: 6px; }
+.camp .is-buy, .camp .is-film, .camp .is-join, .camp .is-ask { background: var(--go-soft); justify-self: start; padding: 4px 10px; border-radius: 6px; }
 .answer { font-size: 1.125rem; max-width: 68ch; margin-bottom: 26px; }
 .stats { display: flex; flex-wrap: wrap; gap: 14px 44px; }
 .stats div { display: grid; }

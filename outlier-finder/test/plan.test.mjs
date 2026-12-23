@@ -217,6 +217,19 @@ test('no purchase for a bonus that starts too late or whose budget won’t last'
   assert.equal(campaign(slow).verdict, 'buy');
 });
 
+test('a campaign that doesn’t pay for the product may still be one to ask for it', () => {
+  const six = Array.from({ length: 6 }, () => ({ maker: 'influencer', seconds: 60, uploaded: '2026-03-01' }));
+  const judge = (over = {}, terms = {}) => scoreCampaign({ asin: 'B0TEST0001', bonus: 0.1, ends: '2027-12-01', ...terms }, scoreProduct({ asin: 'B0TEST0001', title: 'Acme washer', price: 250, bought: 1000, productGroup: 'home', variants: 1, videoBadge: 2, brandVideos: 1, row: [], ...over }, { asOf: NOW }), { asOf: NOW });
+  const c = judge();
+  assert.equal(c.verdict, 'accept'); assert.equal(c.ask, true); assert.ok(c.value >= 20);
+  assert.equal(judge({}, { bonus: 0.5 }).verdict, 'buy'); assert.equal(judge({}, { bonus: 0.5 }).ask, true, 'worth buying, but free is better');
+  assert.ok(!judge({}, { own: true }).ask, 'you have it');
+  assert.ok(!judge({ row: six, videoBadge: 7 }).ask, 'no free spot');
+  assert.ok(!judge({ price: 15, bought: 100 }).ask, 'too little money');
+  assert.ok(!judge({}, { budgetLeft: 100 }).ask, 'no budget left');
+  assert.ok(!judge({ price: 80, bought: 1000 }, { ends: '2027-01-05' }).ask, 'it ends before a video could be live');
+});
+
 test('no purchase without a free spot, or when something speaks against it', () => {
   const six = Array.from({ length: 6 }, () => ({ maker: 'influencer', seconds: 60, uploaded: '2026-03-01' }));
   const judge = (over) => scoreCampaign({ asin: 'B0TEST0001', bonus: 0.3, ends: '2027-12-01' }, scoreProduct({ asin: 'B0TEST0001', title: 'Acme washer', price: 100, bought: 8000, productGroup: 'home', variants: 1, videoBadge: 2, brandVideos: 1, row: six.slice(0, 1), ...over }, { asOf: NOW }), { asOf: NOW });

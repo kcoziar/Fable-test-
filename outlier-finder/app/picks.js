@@ -10,7 +10,7 @@ import { row, spots, when, amazonUrl, spotWords, fromBonus } from './product.js'
 import { openAt } from './find.js';
 import { ROOMS } from '../engine/rooms.js';
 import { spend } from '../engine/budget.js';
-import { hasRoom } from '../engine/score.js';
+import { hasRoom, worthAsking } from '../engine/score.js';
 import { daysNeeded, scoreCampaign } from '../engine/campaigns.js';
 
 const STAGES = [
@@ -20,9 +20,9 @@ const STAGES = [
   { id: 'approved', label: 'Approved, no campaigns yet', small: 'Film what you own, best first', show: 'own', sort: 'base', orders: true,
     title: 'Film what you own, best first',
     text: () => 'Brand campaigns open after a quarter with $1 in shipped sales or 100 link clicks, and new creators find few of them at first. So buy nothing to film yet, and get many videos live.' },
-  { id: 'campaigns', label: 'I can join campaigns', small: 'Buy and film', show: 'worth', sort: 'gain',
+  { id: 'campaigns', label: 'I can join campaigns', small: 'Ask or buy, then film', show: 'worth', sort: 'gain', asks: true,
     title: 'Accept a campaign, then buy one of these',
-    text: () => `Start with products you’ve filmed: their campaigns cost you nothing. In Associates Central, open Promotions, then Creator Connections, and search for the brand. Paste its campaign on the Campaigns page, and order the product only if the answer is “Accept, then buy it”.${howMuchLonger()}` },
+    text: () => `Start with products you’ve filmed: their campaigns cost you nothing. In Associates Central, open Promotions, then Creator Connections, and search for the brand. Paste its campaign on the Campaigns page, and order the product only if the answer is “Accept, then buy it”.${howMuchLonger()} Few products pass that test. Many more are worth filming if the brand sends you a free one, so ask.` },
 ];
 
 // How long campaigns for the products worth buying usually have to run
@@ -32,8 +32,8 @@ function howMuchLonger() {
   return ten && twenty ? ` At 10% most campaigns must still run for about ${plural(ten, 'month')} to pay off.` : '';
 }
 
-const SHOW = [['worth', 'Worth buying'], ['bonus', 'Worth buying at 20%'], ['own', 'Worth filming if you have it'], ['skip', 'Not worth filming'], ['all', 'Everything'], ['hidden', 'Hidden']];
-const SORTS = [['gain', 'Most profit'], ['needs', 'Lowest bonus needed'], ['campaign', 'Best with a campaign'], ['base', 'Best without one'], ['payback', 'Pays back fastest'], ['cheap', 'Lowest price'], ['popular', 'Most bought'], ['new', 'Newest on Amazon']];
+const SHOW = [['worth', 'Worth buying'], ['bonus', 'Worth buying at 20%'], ['ask', 'Worth asking for'], ['own', 'Worth filming if you have it'], ['skip', 'Not worth filming'], ['all', 'Everything'], ['hidden', 'Hidden']];
+const SORTS = [['gain', 'Most profit'], ['free', 'Best if it’s free'], ['needs', 'Lowest bonus needed'], ['campaign', 'Best with a campaign'], ['base', 'Best without one'], ['payback', 'Pays back fastest'], ['cheap', 'Lowest price'], ['popular', 'Most bought'], ['new', 'Newest on Amazon']];
 const PRICES = [['', 'Any price'], ['25', 'Up to $25'], ['50', 'Up to $50'], ['100', 'Up to $100'], ['200', 'Up to $200'], ['300', 'Up to $300']];
 const TIMES = [['', 'Any season'], ['now', 'Film within 45 days'], ['all', 'Sells all year']];
 const PAGE = 30;
@@ -44,6 +44,7 @@ export const snapshot = () => state;
 const lowest = (f) => (a, b) => Math.min(f(a), 1e6) - Math.min(f(b), 1e6) || b.campaign.likely - a.campaign.likely; // Infinity - Infinity is no order
 const compare = {
   gain: (a, b) => b.gain.campaign - a.gain.campaign,
+  free: (a, b) => b.ifFree - a.ifFree,
   needs: lowest((s) => s.needs),
   campaign: (a, b) => b.campaign.likely - a.campaign.likely,
   base: (a, b) => b.base.likely - a.base.likely,
@@ -62,6 +63,7 @@ function matching(show = state.show) {
     if (show === 'hidden') { if (!hidden.has(s.asin)) return false; } else if (hidden.has(s.asin)) return false;
     if (show === 'worth' && !worth(s)) return false;
     if (show === 'bonus' && !atTwenty(s)) return false;
+    if (show === 'ask' && !worthAsking(s)) return false;
     if (show === 'own' && s.verdict === 'skip') return false;
     if (show === 'skip' && s.verdict !== 'skip') return false;
     if (state.room && s.home !== state.room) return false;
@@ -117,10 +119,17 @@ function paintTop() {
       h('h1', now ? now.title : `${free} products with room for your video`),
       h('p', now ? now.text() : `They sell, and still have a free creator spot. Amazon pays you when shoppers watch your video and buy. Don’t order anything yet: first say where you are, and the list and the advice will follow.`),
       now?.id === 'start' ? h('p', h('a', { href: '#guide' }, 'How to get approved, step by step')) : null,
-      now?.orders ? button('Check what you’ve bought on Amazon', () => openAt('order-file')) : null),
+      now?.orders ? button('Check what you’ve bought on Amazon', () => openAt('order-file')) : null,
+      now?.asks ? button(`See ${data.list.filter(worthAsking).length} products to ask brands for`, showAsk) : null),
     h('figure.gallery', spots({ state: 'open', taken: 3 }, 2.1),
       h('figcaption', 'Amazon shows up to five creator videos beside a product’s photos. Orange means nobody has taken that spot yet.')),
     h('div.stages', { role: 'group', 'aria-labelledby': 'stage-ask' }, h('p', { id: 'stage-ask' }, 'Are you approved for Amazon’s onsite commissions?'), STAGES.map((x) => h('button', { type: 'button', id: `stage-${x.id}`, 'aria-pressed': x === now ? 'true' : 'false', onclick: () => choose(x) }, h('b', x.label), h('small', x.small)))));
+}
+
+function showAsk() {
+  state = { ...state, show: 'ask', sort: 'free', shown: PAGE };
+  paintControls(); paintList();
+  const top = $('picks-list').querySelector('h2'); top.tabIndex = -1; top.focus({ preventScroll: true }); $('picks-controls').scrollIntoView();
 }
 
 function paintControls() {
@@ -130,7 +139,7 @@ function paintControls() {
   const box = h('details.filter-box', h('summary', 'Filter and order'), h('div.filters', narrow ? null : find,
       field('Show', select('pick-show', SHOW, state.show, (v) => {
         // Each of these lists has an order that suits it
-        state.sort = { worth: 'gain', bonus: 'needs', own: 'base' }[v] || state.sort; $('pick-sort').value = state.sort;
+        state.sort = { worth: 'gain', bonus: 'needs', ask: 'free', own: 'base' }[v] || state.sort; $('pick-sort').value = state.sort;
         set('show')(v); paintBudget();
       })),
       field('Room', select('pick-room', [['', 'Whole house'], ...Object.entries(ROOMS)], state.room, set('room'))),
@@ -181,7 +190,7 @@ function paintList() {
   const items = matching();
   // Show the amount the list is ordered by. Something you own costs nothing, so there it's the plain earnings.
   const buying = state.show === 'worth';
-  const main = ['base', 'campaign', 'needs'].includes(state.sort) ? state.sort : buying ? 'gain' : 'base';
+  const main = ['base', 'campaign', 'needs', 'free'].includes(state.sort) ? state.sort : { worth: 'gain', ask: 'free' }[state.show] || 'base';
   const shown = items.slice(0, state.shown);
   const box = $('picks-list');
   if (!box) return;
@@ -189,7 +198,7 @@ function paintList() {
   canDownload().then((ok) => { download.hidden = !ok; });
   fill(box,
     h('div.listhead', h('h2', plural(items.length, 'product')), h('small', `Read from Amazon on ${shortDate(data.summary.date)}`), download),
-    h('p.small', `The amounts are averages for one ${data.ownResults().ready ? 'video, based partly on your own results' : 'video by a beginner'}. Most videos earn less and a few earn far more, so use them to compare products.${main === 'gain' ? ` Profit is what’s left in a year after you buy the product, pay sales tax and resell it for about ${percent(store.prefs().resale)} of its price, with a campaign that lasts six months. Things few people buy used count as worth nothing afterward.` : ''}`),
+    h('p.small', `The amounts are averages for one ${data.ownResults().ready ? 'video, based partly on your own results' : 'video by a beginner'}. Most videos earn less and a few earn far more, so use them to compare products.${main === 'gain' ? ` Profit is what’s left in a year after you buy the product, pay sales tax and resell it for about ${percent(store.prefs().resale)} of its price, with a campaign that lasts six months. Things few people buy used count as worth nothing afterward.` : main === 'free' ? ' These are for the first year, with a campaign that lasts six months, if the brand sends you the product.' : ''}`),
     items.length ? h('ol.rows', shown.map((s) => row(s, { main })))
       : h('p.empty', state.show === 'hidden' && !store.prefs().hidden.length ? 'You haven’t hidden anything.' : state.q && !matching('all').length ? 'Nothing matches. Remove a filter or type it in under Find.' : 'Nothing matches. Remove a filter or search for something else.', state.q && !matching('all').length ? button('Type it in yourself', () => openAt('h-link')) : null),
     items.length > shown.length ? button(`Show ${Math.min(PAGE, items.length - shown.length)} more`, () => { const from = state.shown; state.shown += PAGE; paintList(); box.querySelectorAll('.row .open')[from]?.focus({ preventScroll: true }); }, 'more') : elsewhere(items.length));
@@ -200,11 +209,11 @@ function elsewhere(n) {
   if (state.show === 'all' || state.show === 'hidden' || (n && !state.q)) return null;
   const more = matching('all').length - n;
   return more > 0 ? h('div.listhead.elsewhere', h('p', `${plural(more, n ? 'more product' : 'product')} in the whole list ${more === 1 ? 'matches' : 'match'}.`),
-    h('button.btn', { type: 'button', onclick: () => { state.show = 'all'; state.shown = PAGE; if (['gain', 'needs', 'payback'].includes(state.sort)) state.sort = 'base'; paintControls(); paintList(); } }, more === 1 ? 'Show it' : 'Show them')) : null;
+    h('button.btn', { type: 'button', onclick: () => { state.show = 'all'; state.shown = PAGE; if (['gain', 'free', 'needs', 'payback'].includes(state.sort)) state.sort = 'base'; paintControls(); paintList(); } }, more === 1 ? 'Show it' : 'Show them')) : null;
 }
 
 const sheet = (items) => [
-  ['Product code', 'Product', 'Brand', 'Price', 'Bought last month (at least)', 'Creator spots', 'Expected a month at first', 'Expected a month at first with a 10% campaign', 'Expected profit after a year if you buy it for a 10% campaign', 'Lowest campaign bonus worth buying it for', 'Advice', 'When', 'Link'],
-  ...items.map((s) => [s.asin, s.title, s.brand, s.price, s.bought, spotWords(s.room), s.base.likely.toFixed(2), s.campaign.likely.toFixed(2), s.gain.campaign.toFixed(2), fromBonus(s) || '',
+  ['Product code', 'Product', 'Brand', 'Price', 'Bought last month (at least)', 'Creator spots', 'Expected a month at first', 'Expected a month at first with a 10% campaign', 'Expected profit after a year if you buy it for a 10% campaign', 'Expected in a year with a 10% campaign if it’s free', 'Lowest campaign bonus worth buying it for', 'Advice', 'When', 'Link'],
+  ...items.map((s) => [s.asin, s.title, s.brand, s.price, s.bought, spotWords(s.room), s.base.likely.toFixed(2), s.campaign.likely.toFixed(2), s.gain.campaign.toFixed(2), s.ifFree.toFixed(2), fromBonus(s) || '',
     { buy: 'Buy', campaign: 'Buy with a campaign', own: 'Film if you have it', skip: 'Skip' }[s.verdict], when(s) || 'All year', amazonUrl(s.asin)]),
 ];

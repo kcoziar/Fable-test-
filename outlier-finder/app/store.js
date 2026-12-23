@@ -161,6 +161,7 @@ const DEFAULTS = {
   live: false, // live checks through Firecrawl: off until you turn them on
   resale: 0.4, // share of the price you get back when you resell a product
   hidden: [], // products you don't want to see
+  myVideo: null, // a video of yours to show brands
   plan: { videosPerWeek: 10, minutesPerVideo: 60, boughtPerWeek: 0, costEach: 60, campaignsFrom: 4 },
 };
 const withDefaults = (saved = {}) => ({ ...DEFAULTS, ...saved, plan: { ...DEFAULTS.plan, ...saved.plan } });
