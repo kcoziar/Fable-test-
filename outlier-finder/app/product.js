@@ -42,17 +42,24 @@ export function when(s) {
   return t.state === 'on' ? `In season until ${shortDate(t.date)}` : `Film by ${shortDate(t.date)}`;
 }
 
+// The campaign bonus that would make buying it worthwhile, when that is something campaigns really pay.
+export function fromBonus(s) {
+  const roomy = s.room.state === 'open' || s.room.state === 'nearly';
+  return s.usable && roomy && s.needs <= 0.3 ? percent(Math.max(ASSUMPTIONS.campaignBonus, Math.ceil(s.needs * 100) / 100)) : null;
+}
+
 const multiple = (s) => (s.multiple >= 1.5 ? `${s.multiple >= 10 ? Math.round(s.multiple) : s.multiple.toFixed(1)}× the typical product` : null);
 
 export function row(s, { main = 'campaign', action = saveButton(s), note } = {}) {
   const has = (f) => s.flags?.includes(f);
   const amount = {
-    gain: () => [s.gain.campaign, `profit in ${ASSUMPTIONS.months} months with a campaign`, `${money(s.campaign.likely)} a month`],
-    campaign: () => [s.campaign.likely, 'a month with a campaign', `${money(s.base.likely)} without`],
-    base: () => [s.base.likely, 'a month, no campaign', `${money(s.campaign.likely)} with one`],
+    gain: () => [s.gain.campaign, 'profit in a year with a campaign', `${money(s.campaign.likely)} a month at first`],
+    campaign: () => [s.campaign.likely, 'a month at first with a campaign', `${money(s.base.likely)} without`],
+    base: () => [s.base.likely, 'a month at first, no campaign', `${money(s.campaign.likely)} with one`],
+    needs: () => [fromBonus(s) || 'No', fromBonus(s) ? 'campaign needed to buy it' : 'don’t buy it', `${money(s.campaign.likely)} a month at first at 10%`],
   }[main];
   const [big, label, other] = s.usable ? amount() : [];
-  const tags = [multiple(s), when(s), has('fillingFast') && 'Filling up fast', has('newListing') && `Listed ${s.listed}`, has('bulky') && 'Big item', s.from === 'you' && 'Checked by you'];
+  const tags = [multiple(s), when(s), main !== 'needs' && s.verdict === 'own' && fromBonus(s) && `Buy it from a ${fromBonus(s)} campaign`, has('fillingFast') && 'Filling up fast', has('newListing') && `Listed ${s.listed}`, has('bulky') && 'Big item', s.from === 'you' && 'Checked by you'];
   return h('li.row', { 'data-asin': s.asin },
     h('button.open', { type: 'button', onclick: () => openProduct(s.asin) },
       h('span.spotbox', spots(s.room), h('small', spotWords(s.room))),
@@ -61,18 +68,18 @@ export function row(s, { main = 'campaign', action = saveButton(s), note } = {})
         h('small', [price(s.price), s.bought ? `${count(s.bought)}+ bought last month` : 'Sales not shown', s.category].filter(Boolean).join(' · ')),
         note ? h('small.note', note) : null,
         h('span.tags', tags.filter(Boolean).map((t) => h('span', t)))),
-      s.usable ? h('span.money', h('b', money(big)), h('small', label), h('small', other)) : h('span.money', h('small', 'Can’t be scored yet'))),
+      s.usable ? h('span.money', h('b', typeof big === 'string' ? big : money(big)), h('small', label), h('small', other)) : h('span.money', h('small', 'Can’t be scored yet'))),
     action);
 }
 
 // ---- saving ----
 
-// The estimate is kept as it was before any adjustment to your own results, so it can be judged later.
+// The estimate is kept without the adjustment to your own results, so those can be judged by it later.
 export function saveVideo(s, bonus = store.get('campaigns', s.asin)?.bonus) {
   const pay = bonus ? s.rate + bonus : s.rate;
   store.change('videos', s.asin, (old) => old || {
     title: s.title, price: s.price, status: 'film', added: Date.now(), campaign: bonus || undefined,
-    predicted: s.usable ? (s.units.likely * s.price * pay) / data.ownResults().scale : null,
+    predicted: s.usable ? (s.units.likely * s.price * pay) / data.ownResults().scale : null, // as if you were an experienced creator
   });
 }
 export function saveButton(s) {
@@ -107,17 +114,18 @@ export const verdictTitle = (s) => VERDICTS[s.verdict] || 'Not enough numbers ye
 function verdictReason(s) {
   if (!s.usable) return 'Amazon didn’t show a price or sales figure. Add them under Find more, or check again later.';
   const months = (n) => (n > 60 ? 'more than five years' : `about ${plural(Math.max(1, Math.round(n)), 'month')}`);
-  if (s.verdict === 'buy') return `It should pay for itself in ${months(s.payback.base)} and leave about ${money(s.gain.base)} after ${ASSUMPTIONS.months}. A campaign would raise that to about ${money(s.gain.campaign)}.`;
-  if (s.verdict === 'campaign') return `With a 10% campaign it should pay for itself in ${months(s.payback.campaign)} and leave about ${money(s.gain.campaign)} after ${ASSUMPTIONS.months}. Without one it would take ${months(s.payback.base)}, so don’t buy it before a campaign accepts you.`;
+  if (s.verdict === 'buy') return `It should pay for itself in ${months(s.payback.base)} and leave about ${money(s.gain.base)} after a year. A campaign would raise that to about ${money(s.gain.campaign)}.`;
+  if (s.verdict === 'campaign') return `With a 10% campaign it should pay for itself in ${months(s.payback.campaign)} and leave about ${money(s.gain.campaign)} after a year. Without one it ${Number.isFinite(s.payback.base) ? `would take ${months(s.payback.base)}` : 'never would'}, so don’t buy it before a campaign accepts you.`;
   if (s.verdict === 'own') {
     return s.room.state === 'full' || s.room.state === 'unclear'
       ? 'It sells, but there is no clear spot for your video. That’s fine when filming costs you nothing, and a poor reason to spend money.'
-      : 'It’s worth a video, but buying it would leave you little or nothing.';
+      : fromBonus(s) ? `It’s worth a video if you have it. Buy it only if a campaign pays ${fromBonus(s)} or more.`
+        : 'It’s worth a video, but buying it would leave you little or nothing.';
   }
   if (s.returnedBadge) return 'Amazon marks it as frequently returned. Every return cancels your commission.';
   if (s.unavailable) return 'It’s out of stock.';
   if (s.room.state === 'closed') return 'This brand’s galleries don’t show creator videos, so yours would hardly be seen.';
-  return 'It would bring in less than a dollar a month, which isn’t worth the time it takes to film.';
+  return `It would bring in less than ${Math.round(ASSUMPTIONS.worthFilming * 100)} cents a month, which isn’t worth the time it takes to film.`;
 }
 
 function roomText(s) {
@@ -162,8 +170,8 @@ function numbers(s) {
   const item = (label, value, small) => h('div', h('dt', label), h('dd', value), h('dd.small', small));
   const back = percent(1 - s.cost / s.price);
   return h('dl.numbers',
-    item('Normal commission', `${money(s.base.likely)} a month`, `${money(s.perSale.base)} a sale at ${percent(s.rate, 2)}, from about ${s.units.likely < 1.5 ? plural(1, 'sale') : `${Math.round(s.units.likely)} sales`}`),
-    item('With a 10% campaign', `${money(s.campaign.likely)} a month`, `${money(s.perSale.campaign)} a sale`),
+    item('Normal commission', `${money(s.base.likely)} a month at first`, `${money(s.perSale.base)} a sale at ${percent(s.rate, 2)}, from about ${s.units.likely < 1.5 ? plural(1, 'sale') : `${Math.round(s.units.likely)} sales`}`),
+    item('With a 10% campaign', `${money(s.campaign.likely)} a month at first`, `${money(s.perSale.campaign)} a sale`),
     item('Filming it costs you', money(s.cost), `${price(s.price)}, less about ${back} when you sell it on`),
     item('Sales to cover that', `${Math.ceil(s.cost / (s.perSale.campaign * (1 - ASSUMPTIONS.returns)))} with a campaign`, `${Math.ceil(s.cost / (s.perSale.base * (1 - ASSUMPTIONS.returns)))} without`));
 }
@@ -183,7 +191,7 @@ function seasonStrip(s) {
 
 function buyList(s) {
   return h('section', h('h3', 'Before you spend money'), h('ol',
-    h('li', s.verdict === 'campaign' ? `Search for ${s.brand || 'the brand'} in Creator Connections. Accept a campaign for this product that pays 10% or more and has at least 60 days left. No campaign, no purchase.` : `Search for ${s.brand || 'the brand'} in Creator Connections anyway. A campaign would raise each sale from ${money(s.perSale.base)} to ${money(s.perSale.campaign)} or more.`),
+    h('li', s.verdict === 'campaign' ? `Search for ${s.brand || 'the brand'} in Creator Connections. Accept a campaign for this product that has at least 60 days left. No campaign, no purchase.` : `Search for ${s.brand || 'the brand'} in Creator Connections anyway. A campaign would raise each sale from ${money(s.perSale.base)} to ${money(s.perSale.campaign)} or more.`),
     h('li', 'Open the product page and read the star rating and the worst reviews. If people send it back, you lose the commission.'),
     h('li', 'Count the creator videos again. If all five spots are taken now, leave it.'),
     h('li', 'Check how you would sell it on afterwards, and that it hasn’t been recalled (cpsc.gov/Recalls).')));
@@ -216,7 +224,7 @@ export function openProduct(asin) {
       h('p.facts', [s.brand, price(s.price), s.category, RATES[s.rateKey]?.label && `pays as ${RATES[s.rateKey].label}`].filter(Boolean).join(' · ')),
       h(`div.verdict.${s.verdict || 'none'}`, h('strong', verdictTitle(s)), h('p', verdictReason(s))),
       real ? h('p.links', link(amazonUrl(s.asin), 'See it on Amazon'), h('span', 'Product code ', h('code', s.asin)), copyButton(s.asin, 'Copy code')) : null,
-      s.usable ? [numbers(s), h('p.small', `These are averages over many videos. A single one could bring in anything from ${money(s.base.low)} to ${money(s.base.high)} a month on the normal commission. Most end up low and a few do very well.`)] : null,
+      s.usable ? [numbers(s), h('p.small', `These are averages over many videos, and earnings fade by about 13% a month. A single video could start anywhere from ${money(s.base.low)} to ${money(s.base.high)} a month on the normal commission. Most end up low and a few do very well.`)] : null,
       h('section', h('h3', spotWords(s.room)), spots(s.room, 1.7), h('p', roomText(s))),
       h('section', h('h3', 'Demand'), h('p', demandText(s)), s.usable ? seasonStrip(s) : null),
       warnings(s).length ? h('section', h('h3', 'Good to know'), h('ul', warnings(s).map((w) => h('li', w)))) : null,

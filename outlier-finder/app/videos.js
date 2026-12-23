@@ -1,7 +1,7 @@
 // Your videos from idea to income, and how they do against the estimates.
 
 import {
-  h, $, fill, button, select, field, money, plural, ymd,
+  h, $, fill, button, select, field, money, percent, plural, ymd,
 } from './ui.js';
 import { readCsv, saveCsv, canDownload } from './csv.js';
 import * as store from './store.js';
@@ -49,9 +49,9 @@ function paintTop() {
     stat(live.length, 'live'),
     stat(money(earned), 'earned so far'),
     months >= 1 ? stat(money(earned / months), 'per video a month') : null) : null,
-  own.videos ? h('p.small', own.ready
-    ? `Your videos earn ${own.scale.toFixed(1)} times the first estimates. All amounts in this app are adjusted to that.`
-    : `Once ${CALIBRATE_FROM} videos have been live for two months, the estimates adjust to your own results. You have ${own.videos}.`) : null);
+  live.length ? h('p.small', own.ready
+    ? `Judging by ${own.videos} videos, you earn about ${percent(own.scale)} of what an experienced creator would on the same products. All amounts in this app use that now.`
+    : `The amounts in this app assume you earn half of what an experienced creator does. Once ${CALIBRATE_FROM} videos have been live for two months, your own results take over. You have ${own.videos}.`) : null);
 }
 
 function paintList() {
@@ -59,7 +59,7 @@ function paintList() {
   if (!box) return;
   const list = [...store.all('videos')].sort(([, a], [, b]) => ORDER[a.status] - ORDER[b.status] || (b.earned || 0) - (a.earned || 0) || b.added - a.added);
   if (!list.length) { fill(box, h('div.empty', h('p', h('a', { href: '#picks' }, 'Choose your first products')))); return; }
-  const save = button('Save as spreadsheet', () => saveCsv('my-videos.csv', [['Product code', 'Product', 'Step', 'Uploaded', 'Live since', 'Earned', 'First estimate a month'],
+  const save = button('Save as spreadsheet', () => saveCsv('my-videos.csv', [['Product code', 'Product', 'Step', 'Uploaded', 'Live since', 'Earned', 'What an experienced creator would earn a month at first'],
     ...list.map(([asin, v]) => [asin, v.title, STEPS[ORDER[v.status]][1], v.uploadedOn, v.liveOn, v.earned, v.predicted?.toFixed(2)])]), 'small');
   canDownload().then((ok) => { save.hidden = !ok; });
   const groups = STEPS.map(([key, label]) => [label, list.filter(([, v]) => v.status === key)]).filter(([, items]) => items.length);

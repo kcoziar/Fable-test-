@@ -141,6 +141,16 @@ test('the first step leads to your order history', { skip }, async () => {
   await close(page);
 });
 
+test('products that need a bigger bonus are listed by the bonus they need', { skip }, async () => {
+  const page = await open();
+  await page.selectOption('#pick-show', 'bonus');
+  assert.equal(await page.inputValue('#pick-sort'), 'needs');
+  const needs = await page.$$eval('#picks-list .money b', (all) => all.map((b) => parseInt(b.textContent, 10)));
+  assert.ok(needs.length >= 30 && needs.every((n) => n >= 10 && n <= 20));
+  assert.deepEqual(needs, [...needs].sort((a, b) => a - b));
+  await close(page);
+});
+
 test('filters, budget, spreadsheet and hiding', { skip }, async () => {
   const page = await open();
   const before = await page.textContent('#picks-list h2');

@@ -51,7 +51,8 @@ for (const line of fs.readFileSync(checkedFile, 'utf8').split('\n')) {
 }
 
 const all = [...pages.values()];
-const { typical, list } = rankProducts(all, { seasons, asOf });
+// Judged at an experienced creator's results, so the stricter rating also covers what becomes worth buying as you improve.
+const { list } = rankProducts(all, { seasons, asOf, scale: 1 });
 const left = { rating: 0, sameListing: 0 };
 const seen = new Set();
 const keep = [];
@@ -64,6 +65,7 @@ for (const s of list) { // best first, so the first variant of a listing is the 
   keep.push(s);
 }
 
+const { typical, list: ranked } = rankProducts(keep, { seasons, asOf });
 const rows = all.map((p) => ({ from: p.from, bought: p.bought || 0, room: videoRoom(p, asOf.getTime()).state }));
 const share = (x) => ({ checked: x.length, free: x.filter((r) => r.room === 'open' || r.room === 'nearly').length });
 const bands = [[50, 500], [500, 1000], [1000, 2000], [2000, 5000], [5000, 10000], [10000, null]];
@@ -71,7 +73,7 @@ const summary = {
   date,
   pages: all.length,
   typical: Math.round(typical * 100) / 100,
-  verdicts: Object.fromEntries(['buy', 'campaign', 'own', 'skip'].map((v) => [v, keep.filter((s) => s.verdict === v).length])),
+  verdicts: Object.fromEntries(['buy', 'campaign', 'own', 'skip'].map((v) => [v, ranked.filter((s) => s.verdict === v).length])),
   bySource: Object.fromEntries(['best', 'search', 'new'].map((k) => [k, share(rows.filter((r) => r.from === k))])),
   bySales: bands.map(([from, to]) => ({ from, to, ...share(rows.filter((r) => r.bought >= from && (!to || r.bought < to))) })),
 };

@@ -1,6 +1,6 @@
 // The product list: what ships with the app, plus everything you check yourself, scored.
 
-import { rankProducts, scoreProduct, calibrate } from '../engine/score.js';
+import { rankProducts, scoreProduct, calibrate, fullMonths } from '../engine/score.js';
 import { matchType, timing } from '../engine/season.js';
 import { rateKey } from '../engine/rates.js';
 import { pack, unpack } from '../engine/pack.js';
@@ -28,13 +28,13 @@ export async function load() {
   rescore();
 }
 
-// How your own videos did against the estimates. Null until there are enough of them.
+// How your own videos did against what an experienced creator's would have earned.
 export function ownResults() {
   const results = [...store.all('videos').values()]
     .filter((v) => v.liveOn && v.predicted > 0 && v.earned != null)
     .map((v) => ({ ...v, months: (Date.now() - Date.parse(`${v.liveOn}T12:00:00`)) / 2.63e9 }))
     .filter((v) => v.months >= 2)
-    .map((v) => ({ predicted: v.predicted, actual: v.earned / v.months }));
+    .map((v) => ({ predicted: v.predicted * fullMonths(v.months), actual: v.earned }));
   return calibrate(results);
 }
 

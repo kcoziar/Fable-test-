@@ -3,27 +3,35 @@
 //   buyers a month  x  chance of getting a spot  x  share of buyers  x  price  x  commission
 //
 // Buyers, price and commission come from Amazon. The other two are assumptions: nobody publishes them.
-// They were set so the model reproduces the few creator incomes that are documented
-// (see docs/research.md), and they should be replaced by your own results as soon as you have some.
+// They were set so the model reproduces the best-documented creator's income (see docs/research.md).
+// A newcomer earns less from the same product, so every amount is halved until your own results
+// show what you really earn.
 
 import { RATES, rateKey, isKnownGroup } from './rates.js';
 import { windowIndex, ahead, peak } from './season.js';
 import { daysListed } from './listed.js';
+import { FADE } from './plan.js';
 
 export const ASSUMPTIONS = {
-  // Share of a product's monthly buyers credited to one video.
+  // Share of a product's monthly buyers credited to one video of an experienced creator.
   topShare: { low: 0.0005, likely: 0.002, high: 0.01 }, // in the video gallery beside the photos
   lowShare: { low: 0, likely: 0.0002, high: 0.001 }, // in the "Videos for this product" row far down the page
   // Most sales one video is credited with in a month, however popular the product is. A full-time
   // creator reports that most of their best sellers stop at about 50 and the very best at about 100.
   maxUnits: { low: 50, likely: 50, high: 100 },
+  // What a newcomer earns from the same product. Newcomers report $0.35 to $0.90 of onsite commission
+  // a month for each video. Half brings the middle product in the list to $0.67.
+  beginner: 0.5,
   campaignBonus: 0.10, // smallest bonus a Creator Connections campaign may offer
   returns: 0.07, // share of orders sent back, which cancels the commission
   returnsFlagged: 0.25, // same, when Amazon shows "Frequently returned item"
   resale: 0.4, // share of the price you get back by selling the product after filming (a guess: change it to yours)
   daysUntilLive: 45, // approval, shipping, filming and Amazon's review
-  months: 6, // the forecast is the average month over this many months
-  minGain: 25, // buying a product to film is only worth it if this much should be left after its cost within those months
+  payback: 6, // a purchase must pay for itself within this many months
+  year: 12, // profits are counted over a video's first year
+  campaignMonths: 6, // how long a campaign keeps paying its bonus (they run 1 to 12 months)
+  worthFilming: 0.5, // dollars a month at the start; below that a video isn't worth the work
+  ahead: 6, // months of the season that count, from the day the video is live
   maxGrowth: 2.5, // an off-season product is never assumed to grow more than this
 };
 
@@ -34,6 +42,20 @@ const CLOSED_BRANDS = /^(apple|beats|amazon|amazon basics|ring|blink|eero|kindle
 const BULKY = /mattress(?! (pad|topper|cover|protector))|bed frame|\bvanity\b|weight bench|cat tree|(office|desk|gaming) chair|softener salt|sofa|couch|sectional|loveseat|gazebo|pergola|\bshed\b|greenhouse|dome tent|patio (furniture|set|dining)|conversation set|treadmill|walking pad|elliptical|rowing machine|exercise bike|refrigerator|freezer|dresser|wardrobe|armoire|hot tub|trampoline|playset|tv stand|fireplace|storage cabinet|gas grill|pellet grill|smoker|mini split|canopy|air conditioner|dining table|bookshelf|loft bed|bunk bed|deck box|swing set|basketball hoop|fire pit table/i;
 const HEALTH = /red light|led (face )?mask|light therapy|massag|tens unit|blood pressure|posture|pain relief|supplement|weight loss|hair (re)?growth|acne|snor|thermometer|heating pad|compression|ipl\b|hair removal|water filter|air purifier|humidifier|pregnan|orthopedic/i;
 const KIDS = /\bkids?\b|toddler|\bbaby\b|infant|\bcrib\b|stroller|car seat|children/i;
+
+// A video earns less every month. Its first n months together bring in what this many full months would.
+export const fullMonths = (n) => (1 - (1 - FADE) ** n) / FADE;
+
+// What a video earns in its first months. `sales` is the value of the sales credited to it in the
+// first month, and a campaign's bonus may stop earlier than the rest.
+export const earned = (sales, { rate, bonus = 0, months, bonusMonths = ASSUMPTIONS.campaignMonths }) => sales
+  * (rate * fullMonths(months) + bonus * fullMonths(Math.min(months, bonusMonths)));
+
+// Months until it has earned `cost`, or Infinity when it fades before that.
+const monthsToEarn = (cost, monthly) => {
+  const left = 1 - (cost * FADE) / monthly;
+  return left > 0 ? Math.log(left) / Math.log(1 - FADE) : Infinity;
+};
 
 // Amazon rounds the badge down: "1K+" means 1,000 to 1,999. Use the middle of the band.
 export function buyers(bought) {
@@ -105,7 +127,7 @@ const variantKeep = (n) => (n <= 1 ? 1 : n <= 5 ? 0.9 : n <= 15 ? 0.75 : n <= 40
 const brandDrag = (n) => (n <= 1 ? 1 : n === 2 ? 0.95 : n === 3 ? 0.85 : 0.7);
 
 export function scoreProduct(p, {
-  seasons = {}, asOf = new Date(), bonus = ASSUMPTIONS.campaignBonus, resale = ASSUMPTIONS.resale, scale = 1,
+  seasons = {}, asOf = new Date(), bonus = ASSUMPTIONS.campaignBonus, resale = ASSUMPTIONS.resale, scale = ASSUMPTIONS.beginner,
 } = {}) {
   const now = asOf.getTime();
   const seen = Math.min(now, p.checked ? Date.parse(p.checked) : now); // sales and videos are from this day
@@ -119,7 +141,7 @@ export function scoreProduct(p, {
 
   const index = windowIndex(season, new Date(seen));
   // Search interest exaggerates how far sales fall out of season, so growth is capped.
-  const change = Math.min(ASSUMPTIONS.maxGrowth, ahead(season, new Date(live), ASSUMPTIONS.months) / index);
+  const change = Math.min(ASSUMPTIONS.maxGrowth, ahead(season, new Date(live), ASSUMPTIONS.ahead) / index);
   const monthly = count.mid * change; // buyers in an average coming month
   const chance = spotChance(room, p.bought);
   const returns = p.returnedBadge ? ASSUMPTIONS.returnsFlagged : ASSUMPTIONS.returns;
@@ -138,6 +160,7 @@ export function scoreProduct(p, {
   const campaign = earn(rate + bonus);
 
   const cost = p.price * (1 - resale); // what filming it costs you once you have sold it on
+  const sales = units.likely * p.price;
   const listedDays = daysListed(p.asin, now);
   const scored = {
     ...p,
@@ -159,10 +182,12 @@ export function scoreProduct(p, {
     campaign,
     perSale: { base: p.price * rate, campaign: p.price * (rate + bonus) },
     cost,
-    // What is left of the expected earnings over the forecast after paying for the product.
-    gain: { base: base.likely * ASSUMPTIONS.months - cost, campaign: campaign.likely * ASSUMPTIONS.months - cost },
-    // Months until the expected earnings cover that cost, without and with a campaign.
-    payback: { base: cost / base.likely, campaign: cost / campaign.likely },
+    // What is left of a year's expected earnings after paying for the product, without and with a campaign.
+    gain: { base: earned(sales, { rate, months: ASSUMPTIONS.year }) - cost, campaign: earned(sales, { rate, bonus, months: ASSUMPTIONS.year }) - cost },
+    // Months until the expected earnings cover that cost.
+    payback: { base: monthsToEarn(cost, base.likely), campaign: monthsToEarn(cost, campaign.likely) },
+    // The lowest campaign bonus at which buying it pays for itself in time.
+    needs: sales > 0 ? Math.max(0, cost / (sales * fullMonths(ASSUMPTIONS.payback)) - rate) : Infinity,
     // Sales credited to you that cover the full price, if you keep the product.
     salesToCover: { base: Math.ceil(1 / (rate * (1 - returns))), campaign: Math.ceil(1 / ((rate + bonus) * (1 - returns))) },
     listedDays,
@@ -179,10 +204,10 @@ export function scoreProduct(p, {
 // skip:     leave it
 function verdict(s) {
   if (s.returnedBadge || s.room.state === 'closed' || s.unavailable) return 'skip';
-  if (s.base.likely < 1) return 'skip'; // under a dollar a month is not worth 20 minutes of work
+  if (s.base.likely < ASSUMPTIONS.worthFilming) return 'skip';
   if (s.room.state === 'open' || s.room.state === 'nearly') {
-    if (s.gain.base >= ASSUMPTIONS.minGain) return 'buy';
-    if (s.gain.campaign >= ASSUMPTIONS.minGain) return 'campaign';
+    if (s.payback.base <= ASSUMPTIONS.payback) return 'buy';
+    if (s.payback.campaign <= ASSUMPTIONS.payback) return 'campaign';
   }
   return 'own';
 }
@@ -222,17 +247,18 @@ export function rankProducts(products, options = {}) {
   return { typical, list: scored };
 }
 
-// Compare what your own videos earned with what was predicted for them, and scale every
-// future estimate by the difference. A few videos earn most of the money, so a small number
-// of results says little: nothing changes before 20 videos, and it takes about 100 to settle.
+// Compare what your own videos earned with what an experienced creator's would have, and scale every
+// estimate by that. A few videos earn most of the money, so a small number of results says little:
+// up to 20 videos you count as a beginner, and it takes about 100 to settle.
 export const CALIBRATE_FROM = 20;
 export function calibrate(results) {
+  const start = ASSUMPTIONS.beginner;
   const used = results.filter((r) => r.predicted > 0 && r.actual >= 0);
-  if (used.length < CALIBRATE_FROM) return { scale: 1, videos: used.length, ready: false };
+  if (used.length < CALIBRATE_FROM) return { scale: start, videos: used.length, ready: false };
   const actual = used.reduce((t, r) => t + r.actual, 0);
   const predicted = used.reduce((t, r) => t + r.predicted, 0);
-  // Pull toward 1 while there are few videos, so a single lucky hit does not double every estimate.
+  // Stay near the start while there are few videos, so a single lucky hit does not double every estimate.
   const trust = used.length / (used.length + 30);
-  const scale = Math.min(5, Math.max(0.1, 1 + (actual / predicted - 1) * trust));
+  const scale = Math.min(5, Math.max(0.05, start + (actual / predicted - start) * trust));
   return { scale, videos: used.length, ready: true };
 }

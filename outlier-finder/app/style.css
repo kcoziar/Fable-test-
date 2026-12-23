@@ -201,7 +201,7 @@ dialog::backdrop { background: rgb(8 20 32 / 0.55); }
 progress { width: 100%; height: 10px; accent-color: var(--go); }
 .problem { font-weight: 600; }
 .brands { list-style: none; padding: 0; }
-.brands li { display: grid; grid-template-columns: minmax(80px, 130px) minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; border-top: 1px solid var(--line); padding-block: 6px; }
+.brands li { display: grid; grid-template-columns: minmax(80px, 126px) 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; border-top: 1px solid var(--line); padding-block: 6px; }
 .brands .linklike { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .camp { flex-wrap: wrap; padding-bottom: 12px; }
 .camp .open { flex-basis: 100%; padding-bottom: 4px; }
@@ -306,7 +306,7 @@ details .prose { padding-bottom: 24px; }
   .controls .field { flex: 1 1 130px; width: auto; }
   .hbars > div { grid-template-columns: minmax(96px, 1fr) minmax(0, 1.5fr) 44px; gap: 10px; }
   .steps > li { padding-inline-start: 48px; }
-  .brands li { grid-template-columns: minmax(0, 1fr) auto; }
+  .brands li { grid-template-columns: auto minmax(0, 1fr) auto; }
   .brands .linklike { grid-column: 1 / -1; grid-row: 2; }
   table { font-size: 14px; }
   .stack thead { display: none; }

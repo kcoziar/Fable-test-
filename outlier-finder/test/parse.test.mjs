@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseProductPage, parseBought, parseUsd, parseVideoRow, parseImageBlock, videoMaker, guessBrandVideos,
-  parseRanks, parseVariants, parseVideoDate, parseDuration, fromLightCheck, fromSearchCard, decodeEntities,
+  parseRanks, parseVariants, parseVideoDate, parseDuration, fromLightCheck, fromSearchCard, decodeEntities, brandFromTitle
 } from '../engine/parse.js';
 
 // Everything below is made up. It copies the structure of a product page, not anyone's content.
@@ -136,4 +136,12 @@ test('live check gives the same fields', () => {
 test('search cards ignore foreign prices', () => {
   assert.equal(fromSearchCard({ asin: 'B0TEST0001', price: { amount: 10, currency: 'GBP' } }).price, null);
   assert.equal(fromSearchCard({ asin: 'B0TEST0001', price: { amount: 10, currency: 'USD' }, bought_past_month: '2K+' }).bought, 2000);
+});
+
+test('brand from the title, but only when it looks like one', () => {
+  assert.equal(brandFromTitle('Westinghouse ePX3100s Electric Pressure Washer'), 'Westinghouse');
+  assert.equal(brandFromTitle('Philips Hue Play Floor Lamp'), 'Philips Hue');
+  assert.equal(brandFromTitle('Water Softener Salt Pellets, 40 lb'), null);
+  assert.equal(brandFromTitle('6-in-1 Portable Washer'), null);
+  assert.equal(brandFromTitle(null), null);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buyers, videoRoom, spotChance, scoreProduct, rankProducts, calibrate, ASSUMPTIONS } from '../engine/score.js';
+import { buyers, videoRoom, spotChance, scoreProduct, rankProducts, calibrate, fullMonths, earned, ASSUMPTIONS } from '../engine/score.js';
 import { matchType, windowIndex, peak, ahead } from '../engine/season.js';
 import { rateKey, RATES } from '../engine/rates.js';
 import { pack, unpack, shortTitle } from '../engine/pack.js';
@@ -78,19 +78,34 @@ test('verdicts', () => {
   assert.equal(score({ unavailable: true }).verdict, 'skip');
   assert.equal(score({ bought: 50, price: 10 }).verdict, 'skip');
   assert.equal(score({ bought: 20000 }).verdict, 'buy');
-  assert.equal(score({ bought: 1000 }).verdict, 'campaign');
+  assert.equal(score({ bought: 2000 }).verdict, 'campaign');
+  assert.equal(score({ bought: 500 }).verdict, 'own');
   assert.equal(score({ bought: 5000, row: influencer('2026-03-01', 6), videoBadge: 6 }).verdict, 'own');
 });
 
-test('buying needs a real profit, not just a break-even', () => {
-  for (let price = 20; price <= 400; price += 20) for (const bought of [300, 1000, 3000, 10000]) {
-    const s = score({ price, bought });
-    assert.ok(Math.abs(s.gain.campaign - (s.campaign.likely * 6 - s.cost)) < 1e-9);
-    if (s.verdict === 'buy') assert.ok(s.gain.base >= 25);
-    if (s.verdict === 'campaign') assert.ok(s.gain.campaign >= 25 && s.gain.base < 25);
+test('a video fades, so later months add less', () => {
+  assert.equal(fullMonths(0), 0);
+  assert.equal(fullMonths(1), 1);
+  assert.ok(fullMonths(6) > 4 && fullMonths(6) < 5);
+  assert.ok(fullMonths(1000) < 8);
+  // $100 of sales in the first month, 3% for a year and a 10% bonus for two months
+  assert.ok(Math.abs(earned(100, { rate: 0.03, bonus: 0.1, months: 12, bonusMonths: 2 }) - (3 * fullMonths(12) + 10 * fullMonths(2))) < 1e-9);
+});
+
+test('buying is only advised when it pays for itself within six months', () => {
+  for (let price = 20; price <= 400; price += 20) for (const bought of [300, 1000, 3000, 10000, 50000]) {
+    const s = score({ price, bought }); const inTime = (pay) => pay * fullMonths(6) >= s.cost - 1e-9;
+    assert.equal(s.payback.campaign <= 6, inTime(s.campaign.likely));
+    if (s.verdict === 'buy') assert.ok(inTime(s.base.likely) && s.gain.base > 0);
+    if (s.verdict === 'campaign') assert.ok(inTime(s.campaign.likely) && !inTime(s.base.likely) && s.gain.campaign > 0);
+    // `needs` is the bonus where it tips over
+    const at = (bonus) => score({ price, bought }, { bonus }).payback.campaign <= 6;
+    if (s.needs > 0) assert.ok(at(s.needs + 0.001) && !at(s.needs - 0.001));
   }
-  assert.equal(score({ bought: 1000, price: 100, row: influencer('2026-03-01', 4), videoBadge: 5 }).verdict, 'campaign');
-  assert.equal(score({ bought: 300, price: 100, row: influencer('2026-03-01', 4), videoBadge: 5 }).verdict, 'own');
+});
+
+test('a newcomer starts at half of an experienced creator', () => {
+  assert.ok(Math.abs(score().base.likely * 2 - score({}, { scale: 1 }).base.likely) < 1e-9);
 });
 
 test('big and heavy things are marked', () => {
@@ -132,10 +147,11 @@ test('ranking compares with the typical product', () => {
 
 test('own results change the estimates slowly', () => {
   const results = (n, actual) => Array.from({ length: n }, () => ({ predicted: 10, actual }));
-  assert.deepEqual(calibrate(results(5, 100)), { scale: 1, videos: 5, ready: false });
+  assert.deepEqual(calibrate(results(5, 100)), { scale: 0.5, videos: 5, ready: false });
   const some = calibrate(results(30, 20)).scale; const many = calibrate(results(300, 20)).scale;
-  assert.ok(some > 1 && some < many && many < 2);
-  assert.ok(calibrate(results(30, 0)).scale < 1);
+  assert.ok(some > 0.5 && some < many && many < 2);
+  assert.ok(calibrate(results(30, 0)).scale < 0.5);
+  assert.ok(Math.abs(calibrate(results(30, 5)).scale - 0.5) < 1e-9);
 });
 
 test('product type from the title', () => {
@@ -197,6 +213,14 @@ test('spends a budget on the best set, not the best single product', () => {
   assert.equal(result.price, 100);
   assert.ok(Math.abs(result.net - 230) < 1e-9);
   assert.deepEqual(spend(10, [s('big', 100, 200)]).list, []);
+});
+
+test('the shipped products are still judged as the summary says', () => {
+  const read = (f) => JSON.parse(fs.readFileSync(new URL(`../app/data/${f}.json`, import.meta.url)));
+  const summary = read('summary');
+  const { typical, list } = rankProducts(read('products').map(unpack), { seasons: read('seasons'), asOf: new Date(`${summary.date}T00:00:00Z`) });
+  for (const [verdict, n] of Object.entries(summary.verdicts)) assert.equal(list.filter((s) => s.verdict === verdict).length, n, verdict);
+  assert.ok(Math.abs(typical - summary.typical) < 0.006);
 });
 
 test('the shipped product file is clean', () => {

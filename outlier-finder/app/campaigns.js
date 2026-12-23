@@ -5,7 +5,7 @@ import {
 } from './ui.js';
 import * as store from './store.js';
 import * as data from './data.js';
-import { openProduct, saveVideo, withLive, spots, spotWords } from './product.js';
+import { openProduct, saveVideo, withLive, spots, spotWords, fromBonus } from './product.js';
 import { checkPage, COST } from './scan.js';
 import { parseCampaigns, scoreCampaign, rankCampaigns } from '../engine/campaigns.js';
 
@@ -47,15 +47,15 @@ function pasteForm() {
 function brands() {
   const by = new Map();
   for (const s of data.list) {
-    if (!s.brand || !['buy', 'campaign'].includes(s.verdict)) continue;
+    if (!s.brand || s.verdict === 'skip' || !fromBonus(s)) continue;
     const b = by.get(s.brand) || { brand: s.brand, best: s };
     if (s.gain.campaign > b.best.gain.campaign) b.best = s;
     by.set(s.brand, b);
   }
-  const list = [...by.values()].sort((a, b) => b.best.gain.campaign - a.best.gain.campaign).slice(0, 12);
+  const list = [...by.values()].sort((a, b) => b.best.gain.campaign - a.best.gain.campaign).slice(0, 25);
   return h('div.way', h('h2', 'Brands to look up first'),
-    h('p', 'Search for these in Creator Connections. They make the products with the best room and sales in your list.'),
-    h('ul.brands', list.map((b) => h('li', h('b', b.brand), h('button.linklike', { type: 'button', onclick: () => openProduct(b.best.asin) }, b.best.title), copyButton(b.brand, 'Copy name')))));
+    h('p', 'Search for these in Creator Connections. The percentage is the lowest bonus at which buying the product pays off.'),
+    h('ul.brands', list.map((b) => h('li', h('b', b.brand), h('span', fromBonus(b.best)), h('button.linklike', { type: 'button', onclick: () => openProduct(b.best.asin) }, b.best.title), copyButton(b.brand, 'Copy name')))));
 }
 
 function paintList() {
@@ -85,7 +85,7 @@ function line(c) {
         s ? h('button.linklike', { type: 'button', onclick: () => openProduct(c.asin) }, s.title || c.asin) : h('b', c.asin),
         h('small', facts.filter(Boolean).join(' · ')),
         h('small.note', c.reasons.join(' '))),
-      c.earn && c.verdict !== 'skip' ? h('span.money', h('b', money(c.profit)), h('small', c.own ? 'in 6 months' : 'in 6 months, after its cost')) : h('span.money')),
+      c.earn && c.verdict !== 'skip' ? h('span.money', h('b', money(c.profit)), h('small', c.own ? 'in a year' : 'in a year, after its cost')) : h('span.money')),
     h('div.actions',
       s ? null : button(`Check product (${COST.page} credit)`, (e) => withLive(() => look(c.asin, e.target)), 'small'),
       button('Edit', () => edit(c), 'small'),

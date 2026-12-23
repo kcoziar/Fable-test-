@@ -4,7 +4,7 @@
 // ends or its budget runs out. So the bonus is counted for the days that are left once the product
 // has arrived, been filmed and settled into a spot. After that the video earns the normal rate.
 
-import { ASSUMPTIONS } from './score.js';
+import { ASSUMPTIONS, earned } from './score.js';
 
 export const TIMING = {
   film: 3, // days to film, edit and upload
@@ -83,10 +83,9 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   }
   if (!campaign.bonus) return out;
 
-  const months = ASSUMPTIONS.months;
-  const paidMonths = Math.min(months, paidDays / 30);
-  const total = (level) => s.units[level] * s.price * (s.rate * months + campaign.bonus * paidMonths);
-  out.earn = { low: total('low'), likely: total('likely'), high: total('high') };
+  const total = (level, months) => earned(s.units[level] * s.price, { rate: s.rate, bonus: campaign.bonus, months, bonusMonths: paidDays / 30 });
+  const { year, payback } = ASSUMPTIONS;
+  out.earn = { low: total('low', year), likely: total('likely', year), high: total('high', year) };
   out.perSale = s.price * (s.rate + campaign.bonus);
   out.cost = campaign.own ? 0 : s.cost;
   out.profit = out.earn.likely - out.cost;
@@ -106,7 +105,7 @@ export function scoreCampaign(campaign, s, { asOf = new Date() } = {}) {
   if (days >= RULES.comfortable) say(`${days} days left is enough time.`);
 
   if (over || s.returnedBadge || s.room.state === 'closed') out.verdict = 'skip';
-  else if (!campaign.own && out.profit >= ASSUMPTIONS.minGain && paidDays >= RULES.shortest) out.verdict = 'buy';
+  else if (!campaign.own && total('likely', payback) >= out.cost && paidDays >= RULES.shortest) out.verdict = 'buy';
   else if (campaign.own) out.verdict = 'film';
   else out.verdict = 'accept'; // costs nothing to accept, film it only if you can borrow it
   return out;

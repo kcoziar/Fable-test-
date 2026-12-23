@@ -1,12 +1,10 @@
-// "I have $500 to spend: which products?" Picks the set that should leave the most over the forecast
-// period within the budget. You pay the full price up front, even if you sell the product on later.
-
-import { ASSUMPTIONS } from './score.js';
+// "I have $500 to spend: which products?" Picks the set that should leave the most after a year
+// within the budget. You pay the full price up front, even if you sell the product on later.
 
 export function spend(budget, products, { withCampaign = true, most = 25 } = {}) {
   const limit = Math.floor(Math.min(budget, 20000));
   const pay = withCampaign ? 'campaign' : 'base';
-  const items = products.map((s) => ({ s, price: Math.ceil(s.price), earn: s[pay].likely * ASSUMPTIONS.months, net: s.gain[pay] }))
+  const items = products.map((s) => ({ s, price: Math.ceil(s.price), earn: s.gain[pay] + s.cost, net: s.gain[pay] }))
     .filter((i) => i.net > 0 && i.price <= limit)
     .sort((a, b) => b.net - a.net).slice(0, 150);
   // best[d] = the most gained for at most d dollars, and take[i][d] = was item i in that set
@@ -28,6 +26,5 @@ export function spend(budget, products, { withCampaign = true, most = 25 } = {})
     resale: sum((i) => i.s.price - i.s.cost),
     earn: sum((i) => i.earn),
     net: sum((i) => i.net),
-    months: ASSUMPTIONS.months,
   };
 }
