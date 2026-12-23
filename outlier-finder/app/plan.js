@@ -2,6 +2,7 @@
 
 import { h, $, fill, field, money, count, percent } from './ui.js';
 import * as store from './store.js';
+import { summary } from './data.js';
 import { lineChart } from './chart.js';
 import { forecast, pace, LEVELS, GOALS } from '../engine/plan.js';
 
@@ -14,7 +15,7 @@ export function mount(el) {
   const input = (key, label, hint, props) => field(label, h('input', { type: 'number', id: `plan-${key}`, value: p[key], inputmode: 'numeric', ...props, oninput: (e) => {
     const v = Number(e.target.value);
     if (e.target.value === '' || !Number.isFinite(v) || v < 0) return;
-    mine = true; store.setPrefs({ plan: { ...store.prefs().plan, [key]: Math.min(v, props?.max ?? 1000) } }); mine = false;
+    mine = true; store.setPrefs((old) => ({ plan: { ...old.plan, [key]: Math.min(v, props?.max ?? 1000) } })); mine = false;
     paint();
   } }), hint);
   fill(el,
@@ -45,7 +46,7 @@ function paint() {
     h('figure.chart',
       h('figcaption', `Profit a month at ${count(p.videosPerWeek)} videos a week, about ${count(hours)} hours of work`),
       box,
-      h('p.small', 'After product costs, before tax. The bumps are November, December and July. Two thirds of people who start stay near the typical line or stop. The higher lines assume you get steadily better at choosing products and winning campaigns.')),
+      h('p.small', 'After product costs, before tax. The bumps are November, December and July. Plan on the typical line. The higher ones assume you get steadily better at choosing products and winning campaigns.')),
     h('div.scroll', h('table.stack', h('thead', h('tr', h('th', 'Average profit'), all.map((a) => h('th', a.label)))),
       h('tbody', [6, 12, 24, 36].map((m) => h('tr', h('td', `Month ${m}`), all.map((a) => h('td', money(around(a.f.rows, m)))))),
         GOALS.map((g) => h('tr', h('td', `Averages ${money(g)} from`), all.map((a) => h('td', goalWord(a.f.reached[g])))))))));
@@ -69,6 +70,8 @@ function label(root) {
   }
 }
 
+const share = ({ free, checked }) => percent(free / checked, free / checked < 0.1 ? 1 : 0);
+
 function levers() {
   const li = (title, text) => h('li', h('b', title), ' ', text);
   return [
@@ -76,7 +79,7 @@ function levers() {
     h('ol',
       li('Get into campaigns.', 'On a $100 home product the normal commission is $3 a sale. With a 10% campaign it’s $13.'),
       li('Choose more expensive products.', 'The same number of sales on a $200 product pays four times as much as on a $50 one.'),
-      li('Go where the spots are free.', `In our scan ${percent(0.46)} of new releases still had a free creator spot. Among bestsellers it was ${percent(0.017, 1)}.`),
+      li('Go where the spots are free.', `In our scan ${share(summary.bySource.new)} of new releases still had a free creator spot. Among bestsellers it was ${share(summary.bySource.best)}.`),
       li('Keep going.', 'Most of the first year’s videos earn little on their own. The library is what pays, and it has to be topped up.')),
     h('h2', 'What to expect in the first year'),
     h('p', 'Beginners who have published their numbers earned about $20 to $250 in their third month and $100 to $600 in their sixth. After a year, $300 to $1,000 a month is a fair hope. Only a few percent of creators ever pass $10,000 a month, so keep your job and keep product spending low until your own results tell you more.'),

@@ -129,8 +129,8 @@ const DEFAULTS = {
   hidden: [], // products you don't want to see
   plan: { videosPerWeek: 10, minutesPerVideo: 60, boughtPerWeek: 0, costEach: 60, campaignsFrom: 4 },
 };
-export function prefs() {
-  const saved = maps.prefs.get('main') || {};
-  return { ...DEFAULTS, ...saved, plan: { ...DEFAULTS.plan, ...saved.plan } };
-}
-export const setPrefs = (patch) => change('prefs', 'main', (old) => ({ ...old, ...patch }));
+const withDefaults = (saved = {}) => ({ ...DEFAULTS, ...saved, plan: { ...DEFAULTS.plan, ...saved.plan } });
+export const prefs = () => withDefaults(maps.prefs.get('main'));
+// Takes the new values, or a function that makes them from the current settings. Use the function when
+// the new value builds on the old one: it runs again if your saved settings arrive after the change.
+export const setPrefs = (patch) => change('prefs', 'main', (old) => ({ ...old, ...(typeof patch === 'function' ? patch(withDefaults(old)) : patch) }));

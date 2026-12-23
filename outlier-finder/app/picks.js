@@ -1,20 +1,21 @@
 // The ranked list, set up for wherever you are on the way to your first campaigns.
 
 import {
-  h, $, fill, button, select, check, field, money, percent, price, plural, shortDate,
+  h, $, fill, button, select, check, field, money, percent, price, plural, repaint, shortDate,
 } from './ui.js';
 import { saveCsv, canDownload } from './csv.js';
 import * as store from './store.js';
 import * as data from './data.js';
 import { row, spots, when, amazonUrl, spotWords } from './product.js';
+import { openAt } from './find.js';
 import { ROOMS } from '../engine/rooms.js';
 import { spend } from '../engine/budget.js';
 
 const STAGES = [
-  { id: 'start', label: 'Not approved yet', small: 'Film what you own', show: 'own', sort: 'popular',
+  { id: 'start', label: 'Not approved yet', small: 'Film what you own', show: 'own', sort: 'popular', orders: true,
     title: 'Film three things you already own',
     text: 'Amazon approves you after checking at least three of your videos, so don’t buy anything yet. Look for things you own below. Anything else at home that Amazon sells works too.' },
-  { id: 'approved', label: 'Approved, no campaigns yet', small: 'Film what you own, best first', show: 'own', sort: 'base',
+  { id: 'approved', label: 'Approved, no campaigns yet', small: 'Film what you own, best first', show: 'own', sort: 'base', orders: true,
     title: 'Film what you own, best first',
     text: 'Brand campaigns open once you’ve had $1 in shipped sales or 100 link clicks in a quarter. Until then keep your spending low and get many videos live.' },
   { id: 'campaigns', label: 'I can join campaigns', small: 'Buy and film', show: 'worth', sort: 'gain',
@@ -82,8 +83,9 @@ export function update(what) {
     if (stage !== applied) { setUp(stage); paintControls(); }
     paintTop();
   }
-  if (what !== 'campaigns') paintList();
-  if ($('budget-out')?.childElementCount) paintSpend($('budget-out'));
+  if (what !== 'campaigns') repaint($('picks-list'), paintList);
+  const out = $('budget-out');
+  if (out?.childElementCount) repaint(out, () => paintSpend(out));
 }
 
 function choose(stage) {
@@ -98,7 +100,8 @@ function paintTop() {
   fill($('picks-top'),
     h('div.lead',
       h('h1', now ? now.title : `${n} products with room for your video`),
-      h('p', now ? now.text : 'They sell well and still have a free creator spot, which is rare. Don’t order anything yet: first say where you are, and the list and the advice will follow.')),
+      h('p', now ? now.text : 'They sell well and still have a free creator spot, which is rare. Don’t order anything yet: first say where you are, and the list and the advice will follow.'),
+      now?.orders ? button('Check what you’ve bought on Amazon', () => openAt('order-file')) : null),
     h('figure.gallery', spots({ state: 'open', taken: 3 }, 2.1),
       h('figcaption', 'Amazon shows up to five creator videos beside a product’s photos. Orange means nobody has taken that spot yet.')),
     h('div.stages', { role: 'group', 'aria-label': 'Where are you now?' }, STAGES.map((x) => h('button', { type: 'button', id: `stage-${x.id}`, 'aria-pressed': x === now ? 'true' : 'false', onclick: () => choose(x) }, h('b', x.label), h('small', x.small)))));

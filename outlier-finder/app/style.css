@@ -63,6 +63,7 @@ nav a[aria-current="page"] { font-weight: 600; box-shadow: inset 0 -3px 0 var(--
 .band .small, .band small { color: inherit; opacity: 0.9; }
 .band a { color: inherit; }
 .lead { display: grid; gap: 14px; max-width: 760px; }
+.lead > .btn { justify-self: start; }
 .lead p { font-size: 18px; max-width: 62ch; }
 .wrap { padding-block: 24px 0; }
 .wrap > * + * { margin-top: 14px; }

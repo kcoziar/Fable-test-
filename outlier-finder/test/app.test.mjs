@@ -107,6 +107,40 @@ test('choosing where you are changes the list and is remembered', { skip }, asyn
   await close(again);
 });
 
+test('choices made before the saved lists arrive are added to them', { skip }, async () => {
+  const page = await open('picks', { stored: { prefs: { main: { stage: 'campaigns', hidden: ['B0TESTHIDE'], plan: { videosPerWeek: 7 } } } }, delay: 1500 });
+  const first = await page.getAttribute('#picks-list .row', 'data-asin');
+  await page.click('#picks-list .row .open');
+  await page.click('text=Not for me');
+  await page.click('#nav a[href="#plan"]');
+  await page.fill('#plan-costEach', '45');
+  await page.waitForFunction(() => window.db.prefs.main.plan.costEach === 45);
+  const main = await page.evaluate(() => window.db.prefs.main);
+  assert.deepEqual(main.hidden, ['B0TESTHIDE', first]);
+  assert.equal(main.plan.videosPerWeek, 7);
+  assert.equal(main.stage, 'campaigns');
+  await close(page);
+});
+
+test('saving with the keyboard keeps your place', { skip }, async () => {
+  const page = await open();
+  await page.focus('#picks-list .row:nth-child(3) .save');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Saved');
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#picks-list .row')].indexOf(document.activeElement.closest('.row'))), 2);
+  await close(page);
+});
+
+test('the first step leads to your order history', { skip }, async () => {
+  const page = await open();
+  await page.click('#stage-start');
+  await page.click('text=Check what you’ve bought on Amazon');
+  await page.waitForFunction(() => document.activeElement?.id === 'order-file');
+  const top = await page.evaluate(() => document.querySelector('#order-file').closest('.way').getBoundingClientRect().top);
+  assert.ok(top >= 40 && top < 400, `section starts at ${top}`);
+  await close(page);
+});
+
 test('filters, budget, spreadsheet and hiding', { skip }, async () => {
   const page = await open();
   const before = await page.textContent('#picks-list h2');

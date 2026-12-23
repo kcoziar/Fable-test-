@@ -232,8 +232,7 @@ export function openProduct(asin) {
 function hideButton(s) {
   const hidden = store.prefs().hidden.includes(s.asin);
   return button(hidden ? 'Show again' : 'Not for me', () => {
-    const now = store.prefs().hidden.filter((a) => a !== s.asin);
-    store.setPrefs({ hidden: hidden ? now : [...now, s.asin] });
+    store.setPrefs((old) => { const rest = old.hidden.filter((a) => a !== s.asin); return { hidden: hidden ? rest : [...rest, s.asin] }; });
     closeSheet();
     toast(hidden ? 'It’s back in your list.' : 'Hidden. Choose “Hidden” above the list to bring it back.');
   }, 'quiet');

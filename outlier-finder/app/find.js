@@ -1,7 +1,7 @@
 // Find more products: scan Amazon's new releases, search, check your own links, or type numbers in.
 
 import {
-  h, $, fill, button, select, field, percent, plural, count, toast, daysSince,
+  h, $, fill, button, select, field, percent, plural, count, toast, daysSince, longDate, repaint,
 } from './ui.js';
 import { readCsv } from './csv.js';
 import * as store from './store.js';
@@ -17,6 +17,9 @@ let form = { place: '', many: '20', q: '', min: '', max: '', many2: '20', links:
 let run = null; // { title, stage, done, total, seen: [asin], failed, note, stop }
 let owned = null; // products read from an order history file
 export const snapshot = () => ({ form, seen: run?.seen || [] });
+
+let jump = null; // a control another screen wants you to land on
+export function openAt(id) { jump = id; location.hash = '#find'; }
 
 const best = (p) => (p.free != null ? p.free / p.checked : -1);
 const PLACES_SORTED = [...PLACES].map((p, i) => ({ ...p, id: String(i) })).sort((a, b) => best(b) - best(a));
@@ -35,12 +38,13 @@ export function mount(el, saved) {
     h('section.wrap.two', findings('Where free spots are', [
       ['Bestseller lists', data.summary.bySource.best], ['Found by searching', data.summary.bySource.search], ['New releases', data.summary.bySource.new],
     ]), findings('By sales last month', data.summary.bySales.map((b) => [b.to ? `${count(b.from)} to ${count(b.to)}` : `${count(b.from)} or more`, b]))),
-    h('section.wrap', h('p.small', `Share of ${count(data.summary.pages)} Amazon product pages, read on Dec 23, 2026, where the brand has a video and fewer than five creators do. They were picked for this tool, so treat the shares as a guide.`)),
+    h('section.wrap', h('p.small', `Share of ${count(data.summary.pages)} Amazon product pages, read on ${longDate(data.summary.date)}, where the brand has a video and fewer than five creators do. They were picked for this tool, so treat the shares as a guide.`)),
     h('section.wrap', { id: 'find-run' }),
     h('section.wrap.ways', newForm(), searchForm(), linkForm(), orderForm(), handForm()));
   paintRun();
+  if (jump) { const target = $(jump); jump = null; setTimeout(() => { target.closest('.way').scrollIntoView({ block: 'start' }); target.focus({ preventScroll: true }); }); }
 }
-export function update(what) { if (what === 'found' || what === 'videos' || what === 'prefs') paintRun(); }
+export function update(what) { if (what === 'found' || what === 'videos' || what === 'prefs') { if (run?.stop && what === 'found') paintSoon(); else paintRun(); } }
 
 function findings(title, rows) {
   const top = 0.5;
@@ -101,7 +105,7 @@ function orderForm() {
     owned = list; paintOrders(out);
   } });
   if (owned) paintOrders(out);
-  return block('Check what you’ve already bought', 'The cheapest videos are about things you own. Ask Amazon for your order history under Account, then Request your data. It takes a few days to arrive by email.',
+  return block('Check what you’ve already bought', 'The cheapest videos are about things you own. On Amazon, open Account, then “Request your data”, and choose your orders. After a few days you’ll get an email with a zip file. Open it and choose Retail.OrderHistory.1.csv here.',
     field('Order history file (.csv)', file, 'The file is read on your device and isn’t saved. Only the product codes you check are looked up.'), out);
 }
 
@@ -195,7 +199,7 @@ async function start(title, getList, most) {
     await checkMany(todo, (item, page, error) => {
       run.done++;
       if (error) { if (error.code !== 'cancelled') run.failed++; } else if (!page) run.gone++; else { run.seen.push(item.asin); data.keep(page, item); }
-      paintRun();
+      paintSoon();
     }, stop.signal);
     run.note = null;
   } catch (e) { run.note = e.message; }
@@ -203,9 +207,12 @@ async function start(title, getList, most) {
   paintRun();
 }
 
-function paintRun() {
-  const box = $('find-run');
-  if (!box) return;
+// While a scan runs, results come in several times a second. Painting them in batches keeps the list still enough to use.
+let later = null;
+function paintSoon() { later ||= setTimeout(paintRun, 900); }
+function paintRun() { clearTimeout(later); later = null; const box = $('find-run'); if (box) repaint(box, () => showRun(box)); }
+
+function showRun(box) {
   if (!run) { fill(box); return; }
   const list = run.seen.map((a) => data.product(a)).filter(Boolean);
   const scoredOnes = list.filter((s) => s.usable).sort((a, b) => b.campaign.likely - a.campaign.likely);

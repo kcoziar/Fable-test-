@@ -26,6 +26,18 @@ export function put(el, ...kids) {
 
 export const fill = (el, ...kids) => { el.replaceChildren(); return put(el, ...kids); };
 
+// Paint part of the page again and leave the keyboard focus on the same control.
+export function repaint(box, paint) {
+  const on = document.activeElement;
+  let same = null;
+  if (box?.contains(on)) {
+    const row = on.closest('[data-asin]');
+    same = on.id ? `#${CSS.escape(on.id)}` : row ? `[data-asin="${row.dataset.asin}"] ${[on.localName, ...on.classList].join('.')}` : null;
+  }
+  paint();
+  if (same) box.querySelector(same)?.focus({ preventScroll: true });
+}
+
 export function svg(tag, props = {}, ...kids) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [k, v] of Object.entries(props)) if (v != null) el.setAttribute(k, v);
@@ -56,6 +68,7 @@ export function shortDate(d) {
   const near = Math.abs(date - Date.now()) < 300 * 86400000; // the year is only news when it's far off
   return `${MONTHS[date.getMonth()]} ${date.getDate()}${near ? '' : `, ${date.getFullYear()}`}`;
 }
+export const longDate = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 export const daysSince = (day) => Math.floor((Date.now() - Date.parse(`${day}T12:00:00`)) / 86400000);
 
 // ---- controls ----
