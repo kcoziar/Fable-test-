@@ -1,0 +1,2144 @@
+[
+ {
+  "q": "robot vacuum and mop",
+  "min": 100,
+  "trend": "robot vacuum",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "cordless stick vacuum",
+  "min": 70,
+  "trend": "cordless vacuum",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "carpet cleaner machine",
+  "min": 60,
+  "trend": "carpet cleaner",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "steam mop",
+  "min": 50,
+  "trend": "steam mop",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "handheld steam cleaner",
+  "min": 35,
+  "trend": "steam cleaner",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "wet dry vacuum mop",
+  "min": 100,
+  "trend": "wet dry vacuum",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "air purifier large room",
+  "min": 60,
+  "trend": "air purifier",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "humidifier large room",
+  "min": 40,
+  "trend": "humidifier",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "dehumidifier",
+  "min": 90,
+  "trend": "dehumidifier",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "space heater",
+  "min": 40,
+  "trend": "space heater",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "tower fan",
+  "min": 45,
+  "trend": "tower fan",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "portable air conditioner",
+  "min": 180,
+  "trend": "portable air conditioner",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "window air conditioner",
+  "min": 130,
+  "trend": "window air conditioner",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "evaporative air cooler",
+  "min": 60,
+  "trend": "air cooler",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "electric spin scrubber",
+  "min": 30,
+  "trend": "electric spin scrubber",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "window vacuum cleaner robot",
+  "min": 60,
+  "trend": "window cleaning robot",
+  "group": "Floor care & air"
+ },
+ {
+  "q": "memory foam mattress queen",
+  "min": 150,
+  "trend": "mattress",
+  "group": "Bedroom"
+ },
+ {
+  "q": "mattress topper queen",
+  "min": 50,
+  "trend": "mattress topper",
+  "group": "Bedroom"
+ },
+ {
+  "q": "bed frame with storage",
+  "min": 100,
+  "trend": "bed frame",
+  "group": "Bedroom"
+ },
+ {
+  "q": "adjustable bed base",
+  "min": 200,
+  "trend": "adjustable bed",
+  "group": "Bedroom"
+ },
+ {
+  "q": "weighted blanket",
+  "min": 35,
+  "trend": "weighted blanket",
+  "group": "Bedroom"
+ },
+ {
+  "q": "heated blanket",
+  "min": 40,
+  "trend": "heated blanket",
+  "group": "Bedroom"
+ },
+ {
+  "q": "queen comforter set",
+  "min": 45,
+  "trend": "comforter set",
+  "group": "Bedroom"
+ },
+ {
+  "q": "cooling sheets queen",
+  "min": 40,
+  "trend": "cooling sheets",
+  "group": "Bedroom"
+ },
+ {
+  "q": "cooling pillow",
+  "min": 35,
+  "trend": "cooling pillow",
+  "group": "Bedroom"
+ },
+ {
+  "q": "pregnancy pillow",
+  "min": 35,
+  "trend": "pregnancy pillow",
+  "group": "Bedroom"
+ },
+ {
+  "q": "wedge pillow",
+  "min": 35,
+  "trend": "wedge pillow",
+  "group": "Bedroom"
+ },
+ {
+  "q": "bunk bed",
+  "min": 150,
+  "trend": "bunk bed",
+  "group": "Bedroom"
+ },
+ {
+  "q": "trundle bed frame",
+  "min": 120,
+  "trend": "trundle bed",
+  "group": "Bedroom"
+ },
+ {
+  "q": "nightstand set of 2",
+  "min": 60,
+  "trend": "nightstand",
+  "group": "Bedroom"
+ },
+ {
+  "q": "dresser for bedroom",
+  "min": 70,
+  "trend": "dresser",
+  "group": "Bedroom"
+ },
+ {
+  "q": "vanity desk with mirror and lights",
+  "min": 80,
+  "trend": "vanity desk",
+  "group": "Bedroom"
+ },
+ {
+  "q": "full length mirror",
+  "min": 50,
+  "trend": "full length mirror",
+  "group": "Bedroom"
+ },
+ {
+  "q": "sunrise alarm clock",
+  "min": 35,
+  "trend": "sunrise alarm clock",
+  "group": "Bedroom"
+ },
+ {
+  "q": "area rug 8x10 washable",
+  "min": 60,
+  "trend": "washable rug",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "floor lamp",
+  "min": 40,
+  "trend": "floor lamp",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "tv stand",
+  "min": 80,
+  "trend": "tv stand",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "electric fireplace tv stand",
+  "min": 150,
+  "trend": "electric fireplace",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "lift top coffee table",
+  "min": 80,
+  "trend": "coffee table",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "recliner chair",
+  "min": 150,
+  "trend": "recliner",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "sectional couch",
+  "min": 250,
+  "trend": "sectional couch",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "sleeper sofa futon",
+  "min": 150,
+  "trend": "futon",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "accent chair",
+  "min": 90,
+  "trend": "accent chair",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "bean bag chair adult",
+  "min": 60,
+  "trend": "bean bag chair",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "bookshelf",
+  "min": 60,
+  "trend": "bookshelf",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "entryway shoe storage bench",
+  "min": 50,
+  "trend": "shoe bench",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "shoe rack large",
+  "min": 35,
+  "trend": "shoe rack",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "storage ottoman",
+  "min": 40,
+  "trend": "storage ottoman",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "room divider",
+  "min": 45,
+  "trend": "room divider",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "blackout curtains",
+  "min": 35,
+  "trend": "blackout curtains",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "digital picture frame",
+  "min": 50,
+  "trend": "digital picture frame",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "artificial tree plant indoor",
+  "min": 45,
+  "trend": "artificial plants",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "tv wall mount full motion",
+  "min": 40,
+  "trend": "tv wall mount",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "bar cabinet",
+  "min": 80,
+  "trend": "bar cabinet",
+  "group": "Living room & entry"
+ },
+ {
+  "q": "closet organizer system",
+  "min": 60,
+  "trend": "closet organizer",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "garment rack heavy duty",
+  "min": 40,
+  "trend": "clothing rack",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "clothes drying rack",
+  "min": 35,
+  "trend": "clothes drying rack",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "garment steamer",
+  "min": 35,
+  "trend": "clothes steamer",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "portable washing machine",
+  "min": 80,
+  "trend": "portable washing machine",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "laundry hamper with wheels sorter",
+  "min": 35,
+  "trend": "laundry hamper",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "bathroom storage cabinet",
+  "min": 45,
+  "trend": "bathroom cabinet",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "over the toilet storage",
+  "min": 40,
+  "trend": "over the toilet storage",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "bidet toilet seat",
+  "min": 35,
+  "trend": "bidet",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "filtered shower head",
+  "min": 30,
+  "trend": "shower head filter",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "bathroom vanity with sink",
+  "min": 180,
+  "trend": "bathroom vanity",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "bath towel set",
+  "min": 35,
+  "trend": "bath towels",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "walk in shower chair for seniors",
+  "min": 40,
+  "trend": "shower chair",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "towel warmer",
+  "min": 60,
+  "trend": "towel warmer",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "linen storage cabinet",
+  "min": 70,
+  "trend": "linen cabinet",
+  "group": "Closet, laundry & bath"
+ },
+ {
+  "q": "air fryer",
+  "min": 60,
+  "trend": "air fryer",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "toaster oven air fryer combo",
+  "min": 90,
+  "trend": "toaster oven",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "espresso machine",
+  "min": 90,
+  "trend": "espresso machine",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "coffee maker with grinder",
+  "min": 70,
+  "trend": "coffee maker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "burr coffee grinder",
+  "min": 50,
+  "trend": "coffee grinder",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "countertop ice maker",
+  "min": 80,
+  "trend": "ice maker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "nugget ice maker",
+  "min": 180,
+  "trend": "nugget ice maker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "blender for smoothies",
+  "min": 50,
+  "trend": "blender",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "portable blender",
+  "min": 30,
+  "trend": "portable blender",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "stand mixer",
+  "min": 90,
+  "trend": "stand mixer",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "food processor",
+  "min": 50,
+  "trend": "food processor",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "slow cooker programmable",
+  "min": 40,
+  "trend": "slow cooker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "electric pressure cooker",
+  "min": 70,
+  "trend": "pressure cooker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "rice cooker",
+  "min": 40,
+  "trend": "rice cooker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "electric kettle temperature control",
+  "min": 40,
+  "trend": "electric kettle",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "vacuum sealer machine",
+  "min": 50,
+  "trend": "vacuum sealer",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "food dehydrator",
+  "min": 50,
+  "trend": "food dehydrator",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "bread maker machine",
+  "min": 70,
+  "trend": "bread maker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "ice cream maker",
+  "min": 60,
+  "trend": "ice cream maker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "electric griddle",
+  "min": 45,
+  "trend": "electric griddle",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "waffle maker",
+  "min": 35,
+  "trend": "waffle maker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "juicer machine",
+  "min": 50,
+  "trend": "juicer",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "soda maker",
+  "min": 60,
+  "trend": "soda maker",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "frozen drink slushie machine",
+  "min": 80,
+  "trend": "slushie machine",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "milk frother",
+  "min": 30,
+  "trend": "milk frother",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "popcorn machine",
+  "min": 50,
+  "trend": "popcorn machine",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "mini fridge",
+  "min": 90,
+  "trend": "mini fridge",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "wine cooler refrigerator",
+  "min": 130,
+  "trend": "wine fridge",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "chest freezer",
+  "min": 150,
+  "trend": "chest freezer",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "microwave oven countertop",
+  "min": 80,
+  "trend": "microwave",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "portable induction cooktop",
+  "min": 60,
+  "trend": "induction cooktop",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "electric meat grinder",
+  "min": 60,
+  "trend": "meat grinder",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "electric lunch box",
+  "min": 30,
+  "trend": "electric lunch box",
+  "group": "Kitchen appliances"
+ },
+ {
+  "q": "ceramic nonstick cookware set",
+  "min": 70,
+  "trend": "cookware set",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "stainless steel cookware set",
+  "min": 90,
+  "trend": "stainless steel cookware",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "enameled dutch oven",
+  "min": 45,
+  "trend": "dutch oven",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "knife set with block",
+  "min": 50,
+  "trend": "knife set",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "electric knife sharpener",
+  "min": 40,
+  "trend": "knife sharpener",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "wood cutting board large",
+  "min": 35,
+  "trend": "cutting board",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "glass food storage containers",
+  "min": 30,
+  "trend": "food storage containers",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "pantry storage containers airtight",
+  "min": 30,
+  "trend": "pantry organizer",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "kitchen island cart",
+  "min": 90,
+  "trend": "kitchen island cart",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "kitchen trash can",
+  "min": 50,
+  "trend": "kitchen trash can",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "under sink water filter reverse osmosis",
+  "min": 130,
+  "trend": "reverse osmosis system",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "countertop water filter dispenser",
+  "min": 60,
+  "trend": "water filter",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "kitchen faucet with pull down sprayer",
+  "min": 50,
+  "trend": "kitchen faucet",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "pots and pans organizer rack",
+  "min": 30,
+  "trend": "pot rack",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "bakers rack with power outlet",
+  "min": 60,
+  "trend": "bakers rack",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "dish drying rack",
+  "min": 35,
+  "trend": "dish drying rack",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "insulated tumbler with handle",
+  "min": 25,
+  "trend": "tumbler",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "large insulated water bottle",
+  "min": 30,
+  "trend": "water bottle",
+  "group": "Kitchen tools & storage"
+ },
+ {
+  "q": "patio furniture set",
+  "min": 130,
+  "trend": "patio furniture",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "outdoor rug waterproof",
+  "min": 40,
+  "trend": "outdoor rug",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "patio umbrella",
+  "min": 45,
+  "trend": "patio umbrella",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "cantilever umbrella",
+  "min": 100,
+  "trend": "cantilever umbrella",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "smokeless fire pit",
+  "min": 60,
+  "trend": "fire pit",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "outdoor pizza oven",
+  "min": 100,
+  "trend": "pizza oven",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "flat top griddle outdoor",
+  "min": 100,
+  "trend": "blackstone griddle",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "pellet grill smoker",
+  "min": 250,
+  "trend": "pellet grill",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "portable gas grill",
+  "min": 70,
+  "trend": "portable grill",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "gazebo for patio",
+  "min": 150,
+  "trend": "gazebo",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "pop up canopy tent",
+  "min": 70,
+  "trend": "pop up canopy",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "raised garden bed",
+  "min": 45,
+  "trend": "raised garden bed",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "greenhouse outdoor",
+  "min": 60,
+  "trend": "greenhouse",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "expandable garden hose",
+  "min": 30,
+  "trend": "garden hose",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "hose reel cart",
+  "min": 50,
+  "trend": "hose reel",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "drip irrigation smart sprinkler timer",
+  "min": 35,
+  "trend": "sprinkler timer",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "pressure washer electric",
+  "min": 90,
+  "trend": "pressure washer",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "cordless leaf blower",
+  "min": 60,
+  "trend": "leaf blower",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "cordless lawn mower",
+  "min": 180,
+  "trend": "lawn mower",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "string trimmer cordless",
+  "min": 60,
+  "trend": "weed eater",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "mini chainsaw cordless",
+  "min": 40,
+  "trend": "mini chainsaw",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "hedge trimmer cordless",
+  "min": 50,
+  "trend": "hedge trimmer",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "garden cart wagon",
+  "min": 60,
+  "trend": "garden cart",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "folding wagon cart collapsible",
+  "min": 60,
+  "trend": "folding wagon",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "outdoor storage deck box",
+  "min": 60,
+  "trend": "deck box",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "outdoor storage shed",
+  "min": 180,
+  "trend": "storage shed",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "solar pathway lights outdoor",
+  "min": 25,
+  "trend": "solar lights",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "outdoor string lights",
+  "min": 30,
+  "trend": "outdoor string lights",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "hammock with stand",
+  "min": 80,
+  "trend": "hammock",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "bird feeder with camera",
+  "min": 50,
+  "trend": "bird feeder camera",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "wind chimes",
+  "min": 30,
+  "trend": "wind chimes",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "mosquito repeller zapper outdoor",
+  "min": 30,
+  "trend": "bug zapper",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "patio heater",
+  "min": 100,
+  "trend": "patio heater",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "outdoor privacy screen",
+  "min": 40,
+  "trend": "privacy screen",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "artificial grass turf",
+  "min": 50,
+  "trend": "artificial grass",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "compost bin",
+  "min": 40,
+  "trend": "compost bin",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "adirondack chair",
+  "min": 70,
+  "trend": "adirondack chair",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "zero gravity chair",
+  "min": 60,
+  "trend": "zero gravity chair",
+  "group": "Patio & garden"
+ },
+ {
+  "q": "above ground pool",
+  "min": 80,
+  "trend": "above ground pool",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "robotic pool cleaner",
+  "min": 180,
+  "trend": "pool vacuum",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "inflatable hot tub",
+  "min": 250,
+  "trend": "inflatable hot tub",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "inflatable paddle board",
+  "min": 120,
+  "trend": "paddle board",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "inflatable kayak",
+  "min": 80,
+  "trend": "kayak",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "beach wagon with big wheels",
+  "min": 80,
+  "trend": "beach wagon",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "beach canopy tent",
+  "min": 45,
+  "trend": "beach tent",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "camping tent",
+  "min": 70,
+  "trend": "camping tent",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "camping cot",
+  "min": 50,
+  "trend": "camping cot",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "sleeping bag",
+  "min": 35,
+  "trend": "sleeping bag",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "camping chair",
+  "min": 45,
+  "trend": "camping chair",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "hard cooler",
+  "min": 70,
+  "trend": "cooler",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "electric portable car refrigerator",
+  "min": 120,
+  "trend": "car fridge",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "portable power station",
+  "min": 130,
+  "trend": "portable power station",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "solar panel kit portable",
+  "min": 80,
+  "trend": "solar panels",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "camping stove",
+  "min": 45,
+  "trend": "camping stove",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "pickleball paddles set",
+  "min": 40,
+  "trend": "pickleball paddles",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "basketball hoop",
+  "min": 90,
+  "trend": "basketball hoop",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "golf rangefinder",
+  "min": 70,
+  "trend": "golf rangefinder",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "golf push cart",
+  "min": 90,
+  "trend": "golf push cart",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "fishing rod and reel combo",
+  "min": 50,
+  "trend": "fishing rod",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "electric bike adult",
+  "min": 350,
+  "trend": "electric bike",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "electric scooter adult",
+  "min": 200,
+  "trend": "electric scooter",
+  "group": "Pool, beach & camping"
+ },
+ {
+  "q": "car vacuum cordless",
+  "min": 35,
+  "trend": "car vacuum",
+  "group": "Car & garage"
+ },
+ {
+  "q": "portable jump starter",
+  "min": 50,
+  "trend": "jump starter",
+  "group": "Car & garage"
+ },
+ {
+  "q": "portable tire inflator",
+  "min": 35,
+  "trend": "tire inflator",
+  "group": "Car & garage"
+ },
+ {
+  "q": "dash cam front and rear",
+  "min": 50,
+  "trend": "dash cam",
+  "group": "Car & garage"
+ },
+ {
+  "q": "car seat covers full set",
+  "min": 45,
+  "trend": "car seat covers",
+  "group": "Car & garage"
+ },
+ {
+  "q": "floor mats car all weather",
+  "min": 60,
+  "trend": "car floor mats",
+  "group": "Car & garage"
+ },
+ {
+  "q": "roof cargo bag carrier",
+  "min": 50,
+  "trend": "roof rack",
+  "group": "Car & garage"
+ },
+ {
+  "q": "wireless carplay screen",
+  "min": 60,
+  "trend": "carplay screen",
+  "group": "Car & garage"
+ },
+ {
+  "q": "hitch bike rack",
+  "min": 80,
+  "trend": "bike rack",
+  "group": "Car & garage"
+ },
+ {
+  "q": "ev charger level 2",
+  "min": 140,
+  "trend": "ev charger",
+  "group": "Car & garage"
+ },
+ {
+  "q": "foam cannon car wash kit",
+  "min": 35,
+  "trend": "car detailing kit",
+  "group": "Car & garage"
+ },
+ {
+  "q": "obd2 scanner",
+  "min": 40,
+  "trend": "obd2 scanner",
+  "group": "Car & garage"
+ },
+ {
+  "q": "car battery charger maintainer",
+  "min": 40,
+  "trend": "battery charger",
+  "group": "Car & garage"
+ },
+ {
+  "q": "floor jack",
+  "min": 90,
+  "trend": "floor jack",
+  "group": "Car & garage"
+ },
+ {
+  "q": "garage shelving heavy duty",
+  "min": 70,
+  "trend": "garage shelves",
+  "group": "Car & garage"
+ },
+ {
+  "q": "overhead garage storage rack",
+  "min": 80,
+  "trend": "garage storage",
+  "group": "Car & garage"
+ },
+ {
+  "q": "garage door opener",
+  "min": 130,
+  "trend": "garage door opener",
+  "group": "Car & garage"
+ },
+ {
+  "q": "retractable extension cord reel",
+  "min": 50,
+  "trend": "extension cord reel",
+  "group": "Car & garage"
+ },
+ {
+  "q": "cordless drill set",
+  "min": 50,
+  "trend": "cordless drill",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "cordless impact wrench",
+  "min": 70,
+  "trend": "impact wrench",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "mechanics tool set",
+  "min": 60,
+  "trend": "tool set",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "rolling tool chest",
+  "min": 90,
+  "trend": "tool chest",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "wet dry shop vac",
+  "min": 60,
+  "trend": "shop vac",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "portable air compressor",
+  "min": 80,
+  "trend": "air compressor",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "telescoping ladder",
+  "min": 80,
+  "trend": "ladder",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "folding workbench",
+  "min": 60,
+  "trend": "workbench",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "rechargeable work light",
+  "min": 35,
+  "trend": "work light",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "laser level",
+  "min": 45,
+  "trend": "laser level",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "brad nailer cordless",
+  "min": 70,
+  "trend": "nail gun",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "orbital sander",
+  "min": 45,
+  "trend": "orbital sander",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "pressure paint sprayer",
+  "min": 60,
+  "trend": "paint sprayer",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "rotary tool kit",
+  "min": 45,
+  "trend": "rotary tool",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "home safe fireproof",
+  "min": 60,
+  "trend": "home safe",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "label maker machine",
+  "min": 35,
+  "trend": "label maker",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "smart thermostat",
+  "min": 60,
+  "trend": "smart thermostat",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "smart door lock",
+  "min": 60,
+  "trend": "smart lock",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "video doorbell",
+  "min": 50,
+  "trend": "video doorbell",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "outdoor security camera wireless",
+  "min": 60,
+  "trend": "security camera",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "solar security lights outdoor motion",
+  "min": 30,
+  "trend": "motion sensor lights",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "under cabinet lighting",
+  "min": 30,
+  "trend": "under cabinet lighting",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "ceiling fan with light",
+  "min": 80,
+  "trend": "ceiling fan",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "chandelier dining room",
+  "min": 80,
+  "trend": "chandelier",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "peel and stick wallpaper",
+  "min": 30,
+  "trend": "peel and stick wallpaper",
+  "group": "Tools & home repair"
+ },
+ {
+  "q": "ergonomic office chair",
+  "min": 100,
+  "trend": "office chair",
+  "group": "Office & work"
+ },
+ {
+  "q": "standing desk",
+  "min": 100,
+  "trend": "standing desk",
+  "group": "Office & work"
+ },
+ {
+  "q": "computer desk with drawers",
+  "min": 80,
+  "trend": "computer desk",
+  "group": "Office & work"
+ },
+ {
+  "q": "l shaped desk",
+  "min": 100,
+  "trend": "l shaped desk",
+  "group": "Office & work"
+ },
+ {
+  "q": "under desk treadmill walking pad",
+  "min": 120,
+  "trend": "walking pad",
+  "group": "Office & work"
+ },
+ {
+  "q": "gaming chair",
+  "min": 100,
+  "trend": "gaming chair",
+  "group": "Office & work"
+ },
+ {
+  "q": "dual monitor arm",
+  "min": 40,
+  "trend": "monitor arm",
+  "group": "Office & work"
+ },
+ {
+  "q": "portable monitor",
+  "min": 70,
+  "trend": "portable monitor",
+  "group": "Office & work"
+ },
+ {
+  "q": "paper shredder",
+  "min": 50,
+  "trend": "paper shredder",
+  "group": "Office & work"
+ },
+ {
+  "q": "file cabinet",
+  "min": 60,
+  "trend": "filing cabinet",
+  "group": "Office & work"
+ },
+ {
+  "q": "thermal label printer",
+  "min": 60,
+  "trend": "label printer",
+  "group": "Office & work"
+ },
+ {
+  "q": "office chair mat",
+  "min": 45,
+  "trend": "chair mat",
+  "group": "Office & work"
+ },
+ {
+  "q": "desk lamp with clamp",
+  "min": 35,
+  "trend": "desk lamp",
+  "group": "Office & work"
+ },
+ {
+  "q": "seat cushion",
+  "min": 30,
+  "trend": "seat cushion",
+  "group": "Office & work"
+ },
+ {
+  "q": "webcam for streaming",
+  "min": 40,
+  "trend": "webcam",
+  "group": "Office & work"
+ },
+ {
+  "q": "mechanical keyboard",
+  "min": 50,
+  "trend": "mechanical keyboard",
+  "group": "Office & work"
+ },
+ {
+  "q": "wireless ergonomic mouse",
+  "min": 40,
+  "trend": "ergonomic mouse",
+  "group": "Office & work"
+ },
+ {
+  "q": "whiteboard large",
+  "min": 50,
+  "trend": "whiteboard",
+  "group": "Office & work"
+ },
+ {
+  "q": "mini projector",
+  "min": 60,
+  "trend": "mini projector",
+  "group": "Electronics"
+ },
+ {
+  "q": "soundbar for tv",
+  "min": 70,
+  "trend": "soundbar",
+  "group": "Electronics"
+ },
+ {
+  "q": "bluetooth speaker portable",
+  "min": 50,
+  "trend": "bluetooth speaker",
+  "group": "Electronics"
+ },
+ {
+  "q": "noise cancelling headphones",
+  "min": 60,
+  "trend": "noise cancelling headphones",
+  "group": "Electronics"
+ },
+ {
+  "q": "wireless earbuds",
+  "min": 40,
+  "trend": "wireless earbuds",
+  "group": "Electronics"
+ },
+ {
+  "q": "karaoke machine",
+  "min": 60,
+  "trend": "karaoke machine",
+  "group": "Electronics"
+ },
+ {
+  "q": "record player",
+  "min": 60,
+  "trend": "record player",
+  "group": "Electronics"
+ },
+ {
+  "q": "drone with camera",
+  "min": 70,
+  "trend": "drone",
+  "group": "Electronics"
+ },
+ {
+  "q": "instant camera",
+  "min": 60,
+  "trend": "instant camera",
+  "group": "Electronics"
+ },
+ {
+  "q": "digital camera",
+  "min": 60,
+  "trend": "digital camera",
+  "group": "Electronics"
+ },
+ {
+  "q": "photo printer portable",
+  "min": 60,
+  "trend": "photo printer",
+  "group": "Electronics"
+ },
+ {
+  "q": "3d printer",
+  "min": 150,
+  "trend": "3d printer",
+  "group": "Electronics"
+ },
+ {
+  "q": "mesh wifi system",
+  "min": 90,
+  "trend": "mesh wifi",
+  "group": "Electronics"
+ },
+ {
+  "q": "tablet for kids",
+  "min": 70,
+  "trend": "kids tablet",
+  "group": "Electronics"
+ },
+ {
+  "q": "smart watch fitness tracker",
+  "min": 45,
+  "trend": "fitness tracker",
+  "group": "Electronics"
+ },
+ {
+  "q": "metal detector",
+  "min": 60,
+  "trend": "metal detector",
+  "group": "Electronics"
+ },
+ {
+  "q": "power bank portable charger",
+  "min": 40,
+  "trend": "power bank",
+  "group": "Electronics"
+ },
+ {
+  "q": "tripod for phone ring light",
+  "min": 35,
+  "trend": "ring light",
+  "group": "Electronics"
+ },
+ {
+  "q": "sewing machine",
+  "min": 90,
+  "trend": "sewing machine",
+  "group": "Electronics"
+ },
+ {
+  "q": "heat press machine",
+  "min": 80,
+  "trend": "heat press",
+  "group": "Electronics"
+ },
+ {
+  "q": "telescope",
+  "min": 80,
+  "trend": "telescope",
+  "group": "Electronics"
+ },
+ {
+  "q": "treadmill with incline",
+  "min": 200,
+  "trend": "treadmill",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "exercise bike",
+  "min": 150,
+  "trend": "exercise bike",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "rowing machine",
+  "min": 150,
+  "trend": "rowing machine",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "adjustable dumbbells",
+  "min": 80,
+  "trend": "adjustable dumbbells",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "weight bench",
+  "min": 70,
+  "trend": "weight bench",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "vibration plate",
+  "min": 80,
+  "trend": "vibration plate",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "weighted vest",
+  "min": 40,
+  "trend": "weighted vest",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "pull up bar station power tower",
+  "min": 80,
+  "trend": "pull up bar",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "yoga mat thick",
+  "min": 35,
+  "trend": "yoga mat",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "massage gun",
+  "min": 40,
+  "trend": "massage gun",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "foot massager machine",
+  "min": 60,
+  "trend": "foot massager",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "neck and shoulder massager",
+  "min": 40,
+  "trend": "neck massager",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "massage chair recliner",
+  "min": 250,
+  "trend": "massage chair",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "compression boots leg massager",
+  "min": 60,
+  "trend": "leg massager",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "red light therapy",
+  "min": 60,
+  "trend": "red light therapy",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "infrared sauna blanket portable sauna",
+  "min": 100,
+  "trend": "portable sauna",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "cold plunge tub",
+  "min": 70,
+  "trend": "cold plunge",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "inversion table",
+  "min": 100,
+  "trend": "inversion table",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "smart scale body fat",
+  "min": 30,
+  "trend": "smart scale",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "blood pressure monitor",
+  "min": 35,
+  "trend": "blood pressure monitor",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "acupressure mat",
+  "min": 25,
+  "trend": "acupressure mat",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "mini trampoline rebounder",
+  "min": 70,
+  "trend": "mini trampoline",
+  "group": "Fitness & recovery"
+ },
+ {
+  "q": "hair dryer ionic",
+  "min": 50,
+  "trend": "hair dryer",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "hair dryer brush blowout",
+  "min": 35,
+  "trend": "hair dryer brush",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "hair straightener",
+  "min": 45,
+  "trend": "hair straightener",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "curling iron automatic",
+  "min": 40,
+  "trend": "curling iron",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "water flosser",
+  "min": 40,
+  "trend": "water flosser",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "electric toothbrush",
+  "min": 45,
+  "trend": "electric toothbrush",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "electric shaver for men",
+  "min": 50,
+  "trend": "electric shaver",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "hair clippers for men",
+  "min": 40,
+  "trend": "hair clippers",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "ipl laser hair removal",
+  "min": 60,
+  "trend": "ipl hair removal",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "led face mask",
+  "min": 60,
+  "trend": "led face mask",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "facial steamer",
+  "min": 35,
+  "trend": "facial steamer",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "lighted makeup mirror",
+  "min": 40,
+  "trend": "makeup mirror",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "manicure pedicure kit nail drill",
+  "min": 30,
+  "trend": "nail drill",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "perfume women gift set",
+  "min": 40,
+  "trend": "perfume",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "at home teeth whitening kit",
+  "min": 30,
+  "trend": "teeth whitening",
+  "group": "Beauty & personal care"
+ },
+ {
+  "q": "baby monitor with camera",
+  "min": 60,
+  "trend": "baby monitor",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "lightweight stroller",
+  "min": 90,
+  "trend": "stroller",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "jogging stroller",
+  "min": 150,
+  "trend": "jogging stroller",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "convertible car seat",
+  "min": 100,
+  "trend": "convertible car seat",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "booster car seat",
+  "min": 50,
+  "trend": "booster seat",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "high chair",
+  "min": 60,
+  "trend": "high chair",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "baby swing",
+  "min": 70,
+  "trend": "baby swing",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "bassinet bedside sleeper",
+  "min": 70,
+  "trend": "bassinet",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "portable crib playard",
+  "min": 60,
+  "trend": "pack n play",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "diaper bag backpack",
+  "min": 35,
+  "trend": "diaper bag",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "baby gate extra wide",
+  "min": 45,
+  "trend": "baby gate",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "convertible crib",
+  "min": 140,
+  "trend": "baby crib",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "toddler bed",
+  "min": 60,
+  "trend": "toddler bed",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "baby bottle warmer washer sterilizer",
+  "min": 50,
+  "trend": "bottle warmer",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "wearable breast pump",
+  "min": 50,
+  "trend": "breast pump",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "baby playpen",
+  "min": 50,
+  "trend": "baby playpen",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "toddler tower kitchen step stool",
+  "min": 60,
+  "trend": "toddler tower",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "toddler climbing toys indoor",
+  "min": 60,
+  "trend": "pikler triangle",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "kids play couch",
+  "min": 90,
+  "trend": "play couch",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "ride on toys 12v kids electric car",
+  "min": 120,
+  "trend": "ride on car",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "kids bike",
+  "min": 80,
+  "trend": "kids bike",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "kids electric scooter",
+  "min": 80,
+  "trend": "kids scooter",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "trampoline with enclosure",
+  "min": 150,
+  "trend": "trampoline",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "swing set outdoor",
+  "min": 120,
+  "trend": "swing set",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "water table kids",
+  "min": 40,
+  "trend": "water table",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "inflatable bounce house",
+  "min": 130,
+  "trend": "bounce house",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "play kitchen wooden",
+  "min": 60,
+  "trend": "play kitchen",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "kids table and chair set",
+  "min": 50,
+  "trend": "kids table and chairs",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "magnetic tiles",
+  "min": 30,
+  "trend": "magnetic tiles",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "montessori busy board",
+  "min": 25,
+  "trend": "busy board",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "kids tent playhouse",
+  "min": 30,
+  "trend": "play tent",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "toy storage organizer",
+  "min": 40,
+  "trend": "toy storage",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "walkie talkies kids",
+  "min": 25,
+  "trend": "walkie talkies",
+  "group": "Baby & kids"
+ },
+ {
+  "q": "automatic cat litter box",
+  "min": 150,
+  "trend": "automatic litter box",
+  "group": "Pets"
+ },
+ {
+  "q": "automatic cat feeder",
+  "min": 45,
+  "trend": "automatic cat feeder",
+  "group": "Pets"
+ },
+ {
+  "q": "cat water fountain",
+  "min": 25,
+  "trend": "cat water fountain",
+  "group": "Pets"
+ },
+ {
+  "q": "cat tree",
+  "min": 50,
+  "trend": "cat tree",
+  "group": "Pets"
+ },
+ {
+  "q": "orthopedic dog bed large",
+  "min": 40,
+  "trend": "dog bed",
+  "group": "Pets"
+ },
+ {
+  "q": "dog crate",
+  "min": 45,
+  "trend": "dog crate",
+  "group": "Pets"
+ },
+ {
+  "q": "dog playpen",
+  "min": 45,
+  "trend": "dog playpen",
+  "group": "Pets"
+ },
+ {
+  "q": "pet grooming vacuum kit",
+  "min": 60,
+  "trend": "dog grooming kit",
+  "group": "Pets"
+ },
+ {
+  "q": "dog grooming clippers",
+  "min": 35,
+  "trend": "dog clippers",
+  "group": "Pets"
+ },
+ {
+  "q": "dog ramp stairs",
+  "min": 40,
+  "trend": "dog ramp",
+  "group": "Pets"
+ },
+ {
+  "q": "gps wireless dog fence",
+  "min": 80,
+  "trend": "wireless dog fence",
+  "group": "Pets"
+ },
+ {
+  "q": "dog training collar",
+  "min": 35,
+  "trend": "dog training collar",
+  "group": "Pets"
+ },
+ {
+  "q": "dog car seat cover hammock",
+  "min": 35,
+  "trend": "dog car seat",
+  "group": "Pets"
+ },
+ {
+  "q": "dog stroller",
+  "min": 80,
+  "trend": "dog stroller",
+  "group": "Pets"
+ },
+ {
+  "q": "pet hair remover air purifier dryer",
+  "min": 60,
+  "trend": "pet dryer",
+  "group": "Pets"
+ },
+ {
+  "q": "fish tank aquarium kit",
+  "min": 60,
+  "trend": "aquarium",
+  "group": "Pets"
+ },
+ {
+  "q": "chicken coop",
+  "min": 120,
+  "trend": "chicken coop",
+  "group": "Pets"
+ },
+ {
+  "q": "rabbit hutch",
+  "min": 80,
+  "trend": "rabbit hutch",
+  "group": "Pets"
+ },
+ {
+  "q": "litter box enclosure furniture",
+  "min": 60,
+  "trend": "litter box enclosure",
+  "group": "Pets"
+ },
+ {
+  "q": "carry on luggage",
+  "min": 50,
+  "trend": "carry on luggage",
+  "group": "Luggage & bags"
+ },
+ {
+  "q": "luggage sets",
+  "min": 90,
+  "trend": "luggage set",
+  "group": "Luggage & bags"
+ },
+ {
+  "q": "travel backpack women",
+  "min": 35,
+  "trend": "travel backpack",
+  "group": "Luggage & bags"
+ },
+ {
+  "q": "weekender duffel bag",
+  "min": 35,
+  "trend": "duffel bag",
+  "group": "Luggage & bags"
+ },
+ {
+  "q": "compression packing cubes",
+  "min": 25,
+  "trend": "packing cubes",
+  "group": "Luggage & bags"
+ }
+]

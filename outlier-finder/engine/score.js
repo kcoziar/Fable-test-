@@ -1,0 +1,232 @@
+// Turns one checked product page into an estimate of what one video on it could earn a month.
+//
+//   buyers a month  x  chance of getting a spot  x  share of buyers  x  price  x  commission
+//
+// Buyers, price and commission come from Amazon. The other two are assumptions: nobody publishes them.
+// They were set so the model reproduces the few creator incomes that are documented
+// (see docs/research.md), and they should be replaced by your own results as soon as you have some.
+
+import { RATES, rateKey, isKnownGroup } from './rates.js';
+import { windowIndex, ahead, peak } from './season.js';
+import { daysListed } from './listed.js';
+
+export const ASSUMPTIONS = {
+  // Share of a product's monthly buyers credited to one video.
+  topShare: { low: 0.0005, likely: 0.002, high: 0.01 }, // in the video gallery beside the photos
+  lowShare: { low: 0, likely: 0.0002, high: 0.001 }, // in the "Videos for this product" row far down the page
+  // Most sales one video is credited with in a month, however popular the product is. A full-time
+  // creator reports that most of their best sellers stop at about 50 and the very best at about 100.
+  maxUnits: { low: 50, likely: 50, high: 100 },
+  campaignBonus: 0.10, // smallest bonus a Creator Connections campaign may offer
+  returns: 0.07, // share of orders sent back, which cancels the commission
+  returnsFlagged: 0.25, // same, when Amazon shows "Frequently returned item"
+  resale: 0.4, // share of the price you get back by selling the product after filming (a guess: change it to yours)
+  daysUntilLive: 45, // approval, shipping, filming and Amazon's review
+  months: 6, // the forecast is the average month over this many months, and a purchase must pay for itself within them
+  maxGrowth: 2.5, // an off-season product is never assumed to grow more than this
+};
+
+export const TOP_SPOTS = 5; // influencer spots in the top gallery
+
+const DAY = 86400000;
+const CLOSED_BRANDS = /^(apple|beats|amazon|amazon basics|ring|blink|eero|kindle|echo)\b/i;
+const BULKY = /mattress(?! (pad|topper|cover|protector))|bed frame|sofa|couch|sectional|loveseat|gazebo|pergola|\bshed\b|greenhouse|dome tent|patio (furniture|set|dining)|conversation set|treadmill|walking pad|elliptical|rowing machine|exercise bike|refrigerator|freezer|dresser|wardrobe|armoire|hot tub|trampoline|playset|tv stand|fireplace|storage cabinet|vanity (desk|set|table)|makeup vanity|gas grill|pellet grill|smoker|mini split|canopy|air conditioner|dining table|bookshelf|loft bed|bunk bed|deck box|swing set|basketball hoop|fire pit table/i;
+const HEALTH = /red light|led (face )?mask|light therapy|massag|tens unit|blood pressure|posture|pain relief|supplement|weight loss|hair (re)?growth|acne|snor|thermometer|heating pad|compression|ipl\b|hair removal|water filter|air purifier|humidifier|pregnan|orthopedic/i;
+const KIDS = /\bkids?\b|toddler|\bbaby\b|infant|\bcrib\b|stroller|car seat|children/i;
+
+// Amazon rounds the badge down: "1K+" means 1,000 to 1,999. Use the middle of the band.
+export function buyers(bought) {
+  if (!bought) return null;
+  const step = bought < 100 ? 50 : 10 ** Math.floor(Math.log10(bought));
+  return { low: bought, mid: Math.round(Math.sqrt(bought * (bought + step))), high: bought + step };
+}
+
+const daysOld = (video, now) => (video.uploaded ? (now - Date.parse(video.uploaded)) / DAY : null);
+
+// How much room is left for another influencer video.
+export function videoRoom(p, now) {
+  const row = p.row || [];
+  const inRow = row.filter((v) => v.maker === 'influencer');
+  const brandVideos = p.brandVideos ?? (p.topVideos || []).length;
+  const others = Math.max(0, (p.videoBadge || 0) - brandVideos);
+  const seesAll = row.length < 10; // Amazon loads ten at first, so a shorter row is the full list
+  const ages = inRow.map((v) => daysOld(v, now)).filter((d) => d != null).sort((a, b) => a - b);
+  const recent = ages.filter((d) => d <= 60).length;
+  const room = {
+    influencers: inRow.length,
+    more: !seesAll, // there are at least this many, maybe far more
+    brandVideos,
+    amazonVideos: row.filter((v) => v.maker === 'amazon').length,
+    recent,
+    fresh: inRow.length ? recent / inRow.length : 0,
+    medianAge: ages.length ? Math.round(ages[Math.floor(ages.length / 2)]) : null,
+    medianSeconds: median(inRow.map((v) => v.seconds).filter(Boolean)),
+    taken: null,
+    state: 'none',
+  };
+  if (CLOSED_BRANDS.test(p.brand || '') || CLOSED_BRANDS.test(p.title || '')) return { ...room, state: 'closed' };
+  // The top gallery only opens to influencers once the brand has a video of its own there.
+  if (!brandVideos) return room;
+  if (seesAll) room.taken = Math.min(TOP_SPOTS, inRow.length);
+  else if (others < TOP_SPOTS) room.taken = Math.min(others, inRow.length);
+  else if (inRow.length >= TOP_SPOTS) room.taken = TOP_SPOTS;
+  // Assume rivals keep arriving at the pace of the last two months until your video is live.
+  if (room.taken != null) room.takenWhenLive = Math.min(TOP_SPOTS, room.taken + recent * (ASSUMPTIONS.daysUntilLive / 60));
+  room.state = room.taken == null ? 'unclear' : room.taken >= TOP_SPOTS ? 'full' : room.taken >= 3 ? 'nearly' : 'open';
+  return room;
+}
+
+// Chance that a decent video holds a spot. Nobody publishes this. Audits of creators' libraries
+// find that 40-57% of all videos hold no spot at all, so even an open gallery is not a sure thing.
+// Full galleries rotate, but the better a product sells, the more creators have filmed it, so the
+// odds shrink with sales and improve where new videos are getting in.
+export function spotChance(room, bought = 1000) {
+  const crowd = Math.sqrt(1000 / Math.max(1000, bought));
+  const turnover = Math.min(1.4, Math.max(0.6, Math.sqrt(room.fresh / 0.25)));
+  const full = Math.min(0.3, Math.max(0.02, 0.22 * crowd * turnover));
+  const filling = (room.takenWhenLive ?? 0) >= TOP_SPOTS;
+  const top = {
+    open: filling ? 0.5 : 0.75,
+    nearly: filling ? 0.35 : 0.6,
+    unclear: Math.min(0.4, Math.max(0.1, 2 * full)),
+    full,
+    none: 0,
+    closed: 0,
+  }[room.state];
+  const low = room.state === 'closed' ? 0.05 : room.more ? Math.min(0.5, 2.5 * full) : 0.85;
+  return { top, low };
+}
+
+// Commission only counts when the shopper buys the exact size and colour you tagged.
+const variantKeep = (n) => (n <= 1 ? 1 : n <= 5 ? 0.9 : n <= 15 ? 0.75 : n <= 40 ? 0.6 : 0.5);
+// Brand videos play first, so a long line of them delays yours.
+const brandDrag = (n) => (n <= 1 ? 1 : n === 2 ? 0.95 : n === 3 ? 0.85 : 0.7);
+
+export function scoreProduct(p, {
+  seasons = {}, asOf = new Date(), bonus = ASSUMPTIONS.campaignBonus, resale = ASSUMPTIONS.resale, scale = 1,
+} = {}) {
+  const now = asOf.getTime();
+  const season = seasons[p.type] || null;
+  const key = p.rateKey || rateKey(p);
+  const rate = RATES[key].onsite;
+  const count = buyers(p.bought);
+  const room = videoRoom(p, now);
+  if (!count || !p.price) return { ...p, rateKey: key, rate, room, usable: false };
+
+  const live = new Date(now + ASSUMPTIONS.daysUntilLive * DAY);
+  const index = windowIndex(season, asOf);
+  // Search interest exaggerates how far sales fall out of season, so growth is capped.
+  const change = Math.min(ASSUMPTIONS.maxGrowth, ahead(season, live, ASSUMPTIONS.months) / index);
+  const monthly = count.mid * change; // buyers in an average coming month
+  const chance = spotChance(room, p.bought);
+  const returns = p.returnedBadge ? ASSUMPTIONS.returnsFlagged : ASSUMPTIONS.returns;
+  const kept = (1 - returns) * variantKeep(p.variants || 1);
+
+  const capture = (level, luck = 1) => {
+    const top = Math.min(0.95, chance.top * luck);
+    return scale * (top * ASSUMPTIONS.topShare[level] * brandDrag(room.brandVideos)
+      + (1 - top) * Math.min(0.95, chance.low * luck) * ASSUMPTIONS.lowShare[level]);
+  };
+  // Sales credited to one video in a month, after returns and shoppers who pick another variant.
+  const credited = (level, luck) => Math.min(ASSUMPTIONS.maxUnits[level], monthly * capture(level, luck)) * kept;
+  const units = { low: credited('low', 0.6), likely: credited('likely'), high: credited('high', 1.3) };
+  const earn = (pay) => ({ low: units.low * p.price * pay, likely: units.likely * p.price * pay, high: units.high * p.price * pay });
+  const base = earn(rate);
+  const campaign = earn(rate + bonus);
+
+  const cost = p.price * (1 - resale); // what filming it costs you once you have sold it on
+  const listedDays = daysListed(p.asin, now);
+  const scored = {
+    ...p,
+    usable: true,
+    rateKey: key,
+    rate,
+    rateKnown: isKnownGroup(p.productGroup),
+    buyersNow: count,
+    index,
+    change,
+    monthly: Math.round(monthly),
+    units,
+    season: peak(season),
+    window: season?.window || null,
+    trend: season?.trend ?? null,
+    room,
+    chance,
+    base,
+    campaign,
+    perSale: { base: p.price * rate, campaign: p.price * (rate + bonus) },
+    cost,
+    // Months until the expected earnings cover that cost, without and with a campaign.
+    payback: { base: cost / base.likely, campaign: cost / campaign.likely },
+    // Sales credited to you that cover the full price, if you keep the product.
+    salesToCover: { base: Math.ceil(1 / (rate * (1 - returns))), campaign: Math.ceil(1 / ((rate + bonus) * (1 - returns))) },
+    listedDays,
+  };
+  scored.flags = flags(scored);
+  scored.verdict = verdict(scored);
+  return scored;
+}
+
+// buy:      worth paying for on the base commission alone
+// campaign: worth paying for only once a Creator Connections campaign for it has accepted you
+// own:      film it if you already have it or can borrow it
+// skip:     leave it
+function verdict(s) {
+  if (s.returnedBadge || s.room.state === 'closed' || s.unavailable) return 'skip';
+  if (s.base.likely < 1) return 'skip'; // under a dollar a month is not worth 20 minutes of work
+  if (s.room.state === 'open' || s.room.state === 'nearly') {
+    if (s.payback.base <= ASSUMPTIONS.months) return 'buy';
+    if (s.payback.campaign <= ASSUMPTIONS.months) return 'campaign';
+  }
+  return 'own';
+}
+
+export function flags(s) {
+  const text = (s.title || '').slice(0, 90); // later words are keyword stuffing
+  const list = [];
+  if (s.returnedBadge) list.push('returned');
+  if (s.room.state === 'none') list.push('noBrandVideo');
+  if (s.room.brandVideos >= 4) list.push('manyBrandVideos');
+  if ((s.variants || 1) >= 16) list.push('manyVariants');
+  if (s.index >= 1.7) list.push('holidaySpike');
+  if (s.listedDays != null && s.listedDays <= 120) list.push('newListing');
+  if (!s.rateKnown) list.push('rateGuess');
+  if ((s.offers || 1) >= 3) list.push('manySellers');
+  if (BULKY.test(text)) list.push('bulky');
+  if (HEALTH.test(text)) list.push('healthClaims');
+  if (KIDS.test(text)) list.push('kids');
+  if ((s.trend ?? 0) >= 0.25) list.push('rising');
+  if ((s.trend ?? 0) <= -0.2) list.push('fading');
+  if (s.room.recent >= 3 && s.room.state !== 'full') list.push('fillingFast');
+  return list;
+}
+
+function median(values) {
+  if (!values.length) return null;
+  const s = [...values].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+}
+
+// Best first, with each product compared against the typical one in the same list.
+export function rankProducts(products, options = {}) {
+  const scored = products.map((p) => scoreProduct(p, options)).filter((s) => s.usable);
+  const typical = median(scored.map((s) => s.base.likely)) || 1;
+  for (const s of scored) s.multiple = s.base.likely / typical;
+  scored.sort((a, b) => b.base.likely - a.base.likely);
+  return { typical, list: scored };
+}
+
+// Compare what your own videos earned with what was predicted for them, and scale every
+// future estimate by the difference. A few videos earn most of the money, so a small number
+// of results says little: nothing changes before 20 videos, and it takes about 100 to settle.
+export const CALIBRATE_FROM = 20;
+export function calibrate(results) {
+  const used = results.filter((r) => r.predicted > 0 && r.actual >= 0);
+  if (used.length < CALIBRATE_FROM) return { scale: 1, videos: used.length, ready: false };
+  const actual = used.reduce((t, r) => t + r.actual, 0);
+  const predicted = used.reduce((t, r) => t + r.predicted, 0);
+  // Pull towards 1 while there are few videos, so a single lucky hit does not double every estimate.
+  const trust = used.length / (used.length + 30);
+  const scale = Math.min(5, Math.max(0.1, 1 + (actual / predicted - 1) * trust));
+  return { scale, videos: used.length, ready: true };
+}
