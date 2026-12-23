@@ -86,7 +86,7 @@ export function keep(record, known = {}) {
     home: came.home,
     variants: Math.max(came.variants || 1, record.variants || 1),
     offers: came.offers,
-    dontBuy: came.dontBuy,
+    dontBuy: came.dontBuy === 'woot' && record.seller ? null : came.dontBuy, // pack() looks at the seller again
     brandVideos: sameVideos ? came.brandVideos : record.brandVideos,
     checked: ymd(),
   };

@@ -261,7 +261,7 @@ export const LIGHT_RULES = {
   variants: { selector: '#twister-plus-inline-twister li[data-asin]', type: 'list', output: '@data-asin' },
   returned: '.ripers-hrr-badge-title',
   availability: '#availability',
-  seller: '#sellerProfileTriggerId',
+  seller: '#sellerProfileTriggerId, #merchantInfoFeature_feature_div .offer-display-feature-text-message', // Amazon’s own name has no link
 };
 
 // The answer to those rules -> the same record parseProductPage gives, or null for a page

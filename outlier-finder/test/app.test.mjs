@@ -670,9 +670,12 @@ test('checking a product again changes nothing when its page is still the same',
   const sold = all.find((r) => r.badge === 1 && !chosen.includes(r)); // and one that has sold out since
   const pages = Object.fromEntries([...chosen, sold].map((r) => [r.asin, short(r)]));
   Object.assign(pages[sold.asin], { price: null, availability: 'Currently unavailable. We don’t know when or if this item will be back in stock.' });
+  const woot = all.filter((r) => r.dontBuy === 'woot' && r.badge).slice(0, 3); // Woot sold these: now the brand does, Woot still does, and one page doesn’t say
+  woot.forEach((r, n) => { pages[r.asin] = { ...short(r), seller: [r.brand, 'Woot', null][n] }; });
   const page = await open('picks', { now: `${chosen[0].checked}T12:00:00`, pages, stored: { prefs: { main: { stage: 'campaigns', live: true } } } });
   const panel = () => page.evaluate(() => [...document.querySelectorAll('#sheet .facts, #sheet .verdict, #sheet section')].map((e) => e.textContent));
-  for (const r of [...chosen, sold]) {
+  assert.equal(woot.length, 3);
+  for (const r of [...chosen, sold, ...woot]) {
     const row = `.row[data-asin="${r.asin}"] .open`;
     await page.fill('#pick-q', r.asin);
     await page.waitForSelector(`${row}, .elsewhere button`);
@@ -683,6 +686,7 @@ test('checking a product again changes nothing when its page is still the same',
     await page.waitForFunction((a) => window.db.found?.[a], r.asin);
     await page.waitForFunction(() => document.querySelector('#sheet > .toast.on')?.textContent === 'Up to date.');
     if (r === sold) assert.match(await page.textContent('#sheet .verdict'), /out of stock/);
+    else if (r === woot[0]) { assert.match(before.join(' '), /Woot sells it/); assert.doesNotMatch((await panel()).join(' '), /Woot/); }
     else assert.deepEqual(await panel(), before, `${r.asin} ${r.title}`);
     await page.keyboard.press('Escape');
   }
