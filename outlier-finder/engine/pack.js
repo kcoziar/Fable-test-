@@ -16,6 +16,19 @@ export function shortTitle(title, max = 100) {
   return cut.slice(0, Math.max(40, cut.lastIndexOf(' '))).replace(/(?:[\s,;:|\-–—&/(+]+|\s(?:and|with|for|of|the|a|an|in|to|or|by|on|from|includes?|features?))+$/i, '');
 }
 
+// The last breadcrumb is the category, but some only make sense with the one above them:
+// "Portable" under "Air Conditioners", "Trees" under "Cats", "Meat" under "Thermometers & Timers".
+const SORT = /^(portable|split-system|window|digital|analog|programmable|convertible|sonic|rotating|upright|canister|handheld|robotic|electric|manual|standard)$/i;
+const VAGUE = /^(accessories|benches|brushes|chairs|containers|covers|cushions|feeders|hardware|kits|masks|meat|parts|players|pumps|racks|reels|sets|shelves|stands|tables|trays)$/i;
+export function categoryOf(crumbs = []) {
+  const [above, leaf] = crumbs.length > 1 ? crumbs.slice(-2) : [null, crumbs[0]];
+  if (!above || /\s/.test(leaf)) return leaf;
+  const pet = crumbs.map((c) => /^(Dog|Cat|Bird)s$/.exec(c)?.[1]).find(Boolean);
+  if (pet) return leaf.startsWith(pet) ? leaf : `${pet} ${leaf}`;
+  if (SORT.test(leaf)) return `${leaf} ${above}`;
+  return VAGUE.test(leaf) ? `${above}: ${leaf}` : leaf;
+}
+
 export function pack(p) {
   const r = {
     asin: p.asin,
@@ -26,7 +39,7 @@ export function pack(p) {
     rate: p.rateKey,
     group: p.productGroup || undefined,
     type: p.type || undefined,
-    category: p.category || p.crumbs?.at(-1) || undefined,
+    category: p.category || categoryOf(p.crumbs) || undefined,
     room: p.home || roomOf(p),
     variants: p.variants > 1 ? p.variants : undefined,
     sellers: p.offers > 1 ? p.offers : undefined,

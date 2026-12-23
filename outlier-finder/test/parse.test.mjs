@@ -4,6 +4,7 @@ import {
   parseProductPage, parseBought, parseUsd, parseVideoRow, parseImageBlock, videoMaker, guessBrandVideos,
   parseRanks, parseVariants, parseVideoDate, parseDuration, fromLightCheck, fromSearchCard, decodeEntities, brandFromTitle
 } from '../engine/parse.js';
+import { categoryOf } from '../engine/pack.js';
 
 // Everything below is made up. It copies the structure of a product page, not anyone's content.
 const video = (over = {}) => ({
@@ -144,4 +145,15 @@ test('brand from the title, but only when it looks like one', () => {
   assert.equal(brandFromTitle('Water Softener Salt Pellets, 40 lb'), null);
   assert.equal(brandFromTitle('6-in-1 Portable Washer'), null);
   assert.equal(brandFromTitle(null), null);
+});
+
+test('a category that says little gets the one above it', () => {
+  assert.equal(categoryOf(['Home & Kitchen', 'Heating, Cooling & Air Quality', 'Air Conditioners', 'Portable']), 'Portable Air Conditioners');
+  assert.equal(categoryOf(['Pet Supplies', 'Cats', 'Beds & Furniture', 'Trees']), 'Cat Trees');
+  assert.equal(categoryOf(['Backyard Birding & Wildlife', 'Birds', 'Feeders']), 'Bird Feeders');
+  assert.equal(categoryOf(['Backyard Birding & Wildlife', 'Birds', 'Birdhouses']), 'Birdhouses');
+  assert.equal(categoryOf(['Kitchen Utensils & Gadgets', 'Thermometers & Timers', 'Meat']), 'Thermometers & Timers: Meat');
+  assert.equal(categoryOf(['Patio, Lawn & Garden', 'Pressure Washers']), 'Pressure Washers');
+  assert.equal(categoryOf(['Books']), 'Books');
+  assert.equal(categoryOf(undefined), undefined);
 });

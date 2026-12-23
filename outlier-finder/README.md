@@ -31,8 +31,8 @@ So the best sellers are the wrong place to look, and new releases the right one.
 
 ## How far to trust the numbers
 
-- **The order is worth more than the dollars.** Nobody publishes what share of a product's buyers one video gets. That share is set so that a library of videos earns what one well-documented creator reported.
-- **Beginners count as half.** Newcomers report about half as much per video, so every amount starts at half. After 20 videos of your own, your results take over.
+- **The order is worth more than the dollars.** Nobody publishes what share of a product's buyers one video gets. That share is an estimate. With it, a library filmed from the better half of the list earns about what one well-documented creator reports.
+- **Beginners count as half.** That’s a judgment: the few published beginner numbers come to between a fifth and three fifths of that creator’s income per video. After 20 videos of your own, your results take over.
 - **Amounts are averages.** Most videos earn less and a few earn far more.
 - **Nothing here is a promise.** [docs/research.md](docs/research.md) has every source, what is measured, what is a guess and what nobody knows.
 
@@ -40,8 +40,8 @@ So the best sellers are the wrong place to look, and new releases the right one.
 
 - The app never signs in to Amazon, never clicks links and never asks for an Associates tag.
 - It uses plain arithmetic. It sends no product or earnings data to an AI service, because Amazon forbids that.
-- It shows no star ratings or reviews. They were used once, to leave poorly rated products out of the first list, and then dropped. Read strictly, even that is a use.
-- **Live checks are automated, and Amazon's terms don't allow automated collection.** They're off until you turn them on. The first list was collected with automated tools too. You can also look at pages yourself and type in the numbers.
+- It shows no star ratings or reviews. `cli/build-data.mjs` uses ratings once, to leave poorly rated products out, and doesn’t keep them.
+- **Live checks are automated, and the program's policies don't allow automated collection.** They're off until you turn them on. You can also look at pages yourself and type in the numbers.
 - Keep the page private. Amazon has separate rules for sites that show its prices.
 
 ## The product list is not in this repository

@@ -183,7 +183,7 @@ function seasonStrip(s) {
   const top = Math.max(...season.months); const best = s.season;
   const inPeak = (i) => best.seasonal && ((i - best.start + 12) % 12) < 3;
   return h('figure.season',
-    h('figcaption', best.seasonal ? `Busiest in ${best.label}` : 'Wanted all year'),
+    h('figcaption', best.seasonal ? `Busiest in ${best.label}` : best.strength >= 1.15 ? `Wanted all year, a little more in ${best.label}` : 'Wanted all year'),
     h('div.bars', { role: 'img', 'aria-label': `Searches for ${s.type} by month: ${season.months.map((m, i) => `${monthName(i)} ${percent(m)}`).join(', ')} of an average month` },
       season.months.map((m, i) => h(`span${inPeak(i) ? '.peak' : ''}`, { title: `${monthName(i)}: ${percent(m)} of an average month` },
         h('i', { style: `height:${Math.max(4, (m / top) * 64)}px` }), h('small', monthName(i)[0])))),
@@ -200,17 +200,16 @@ function buyList(s) {
 
 function filming(s) {
   const b = brief(s);
-  if (!b) return null;
   return h('section.brief',
     h('h3', 'Your filming plan'),
     h('p', h('b', 'The question buyers have: '), b.question),
     h('p', h('b', 'First two seconds: '), b.open),
-    h('h4', 'Show these'),
-    h('ol', b.tests.map((t) => h('li', h('b', t.do), ' ', t.show))),
-    b.compare ? h('p', h('b', 'Compare: '), b.compare) : null,
+    h('h4', 'What to do, and what viewers should see'),
+    h('ol', b.tests.map((t) => h('li', h('b', t.do), h('div', t.show)))),
+    h('p', h('b', 'To compare: '), b.compare),
+    h('p', h('b', 'Take care: '), b.care),
     h('h4', 'Titles to choose from'),
     h('ul.titles', b.titles.map((t) => h('li', h('span', t), copyButton(t)))),
-    b.care?.length ? [h('h4', 'Take care'), h('ul', [b.care].flat().map((c) => h('li', c)))] : null,
     h('p.small', 'Film for at least 30 seconds. Say out loud that you may earn a commission, and put it on screen. No prices, discounts or music.'));
 }
 

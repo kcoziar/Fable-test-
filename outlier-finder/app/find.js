@@ -75,7 +75,7 @@ function searchForm() {
   const paint = () => { go.textContent = `Search (about ${COST.list + Number(form.many2)} credits)`; };
   paint();
   const text = (key, props) => h('input', { value: form[key], oninput: (e) => { form[key] = e.target.value; }, ...props });
-  return block('Search Amazon', 'Be specific: “cordless pressure washer” finds more free spots than “pressure washer”.',
+  return block('Search Amazon', 'Be specific, such as “cordless pressure washer”. The best-known products rarely have a free spot.',
     h('form', { onsubmit: (e) => { e.preventDefault(); if (form.q.trim()) withLive(() => scanSearch()); } },
       h('div.fields.pairs.wide-first', field('What to look for', text('q', { type: 'search', id: 'q', required: true })),
         field('Price from $', text('min', { type: 'number', id: 'qmin', min: 0, inputmode: 'numeric', placeholder: '40' })),

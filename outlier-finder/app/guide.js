@@ -33,7 +33,7 @@ export function mount(el) {
       step('Buy for campaigns', 'Once a brand accepts you',
         ul(h('li', 'Order a product only when the campaign pays 10% or more, has at least 60 days left and still has budget. ', h('a', { href: '#campaigns' }, 'Rank your campaigns'), ' does the math.'),
           'A bigger bonus makes more products worth buying. Each one in your picks shows the lowest bonus that pays off.',
-          'Check the product page again before you order. A free spot can be gone in a week.',
+          'Check the product page again before you order. Other creators look for the same free spots.',
           'Resell products when you’re done. Sending them back again and again can get your Amazon account into trouble.')),
       step('Keep adding videos', 'Every week',
         ul('A video earns less each month, about 13% less on average, so a library needs steady additions.',
@@ -67,13 +67,13 @@ export function mount(el) {
         ul('You’re self-employed. Set aside part of every payment for income tax and self-employment tax (15.3%).', 'If you expect to owe $1,000 or more, you pay in four parts: April 15, June 15, September 15 and January 15.', 'Products you buy to film, and equipment, are normally costs you can deduct. Keep receipts, and write down what you resold and for how much.', 'Products you get for free count as income at their normal price.', 'Ask a tax adviser in your first year. This is general information.')),
       more('Where the amounts come from',
         h('p', `For each product the app multiplies: buyers last month, adjusted for the season; the chance that your video gets a spot; the share of buyers who watch it; what’s left after returns; the price; and the commission. No video is credited with more than ${ASSUMPTIONS.maxUnits.likely} sales a month, because even creators with top products rarely see more.`),
-        h('p', 'Amazon doesn’t publish the chance of a spot or the share of buyers who watch. Those two are set so that a library of videos earns what an experienced creator has reported. Beginners report about half as much per video, so every amount is halved. Once 20 videos of your own have been live for two months, your results take over. Until then, trust the order of the list more than the dollar amounts.'),
+        h('p', 'Amazon doesn’t publish the chance of a spot or the share of buyers who watch. Both are estimates. With them, a library filmed from the better half of this list earns about what one experienced creator has reported. You start at half of that, because beginners report much less per video. Once 20 videos of your own have been live for two months, your results take over. Until then, trust the order of the list more than the dollar amounts.'),
         h('p', `A video earns about 13% less each month. A product counts as worth buying when it should pay for itself within ${ASSUMPTIONS.payback} months. Profits are counted over the first year, with a campaign bonus for ${ASSUMPTIONS.campaignMonths} months.`),
         ul(`Creator spots were counted on ${count(data.summary.pages)} product pages on ${shortDate(data.summary.date)}.`, 'Seasons come from US searches on Google Trends, 2022 to 2025.', `Reselling a product is assumed to bring back ${percent(ASSUMPTIONS.resale)} of its price.`, 'The list was filtered once, when it was made, to leave out products that buyers rate poorly. Amazon doesn’t allow its ratings to be shown elsewhere, so look at them on the product page.')),
       more('This app, Amazon and your data',
         ul('Your lists are private to you. Nothing you save here is sent to Amazon.',
           'The app never asks for your Amazon password and doesn’t connect to your Associates account.',
-          'Live checks are off until you turn them on. They read public product pages through your own Firecrawl account, and Amazon’s conditions don’t allow automated collection. The first list was made the same way. If you’d rather not take that risk, look at the pages yourself and type in the numbers.',
+          'Live checks are off until you turn them on. They read public product pages through your own Firecrawl account, and the program’s policies don’t allow automated collection. The first list was made the same way. If you’d rather not take that risk, look at the pages yourself and type in the numbers.',
           'Don’t upload Amazon reports to an AI service. Amazon forbids it. Files you open here are read on your own device.',
           'Keep this page to yourself. Sharing Amazon prices and sales figures publicly has rules of its own.')),
       more('Sources', sources())));
@@ -93,7 +93,7 @@ function calendar() {
     h('p', 'A video needs time to settle in, so film before the season starts. These are the last sensible days to film for the coming peaks.'),
     h('div.scroll', h('table.dates', h('thead', h('tr', h('th', 'Film by'), h('th', 'Products'))), h('tbody', [...by].map(([d, types]) => h('tr', h('td', shortDate(new Date(d))), h('td', types.join(', '))))))),
     inSeason.length ? h('p', h('b', 'In season now, and still worth filming: '), inSeason.map((x) => `${x.type} (until ${shortDate(x.date)})`).join(', '), '.') : null,
-    h('p', `The other ${plural(all.filter((x) => x.state === 'all').length, 'product type')} the app knows sell fairly evenly all year.`),
+    h('p', `The other ${plural(all.filter((x) => x.state === 'all').length, 'product type')} the app knows sell all year, with smaller ups and downs.`),
   ];
 }
 

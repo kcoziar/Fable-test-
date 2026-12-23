@@ -20,7 +20,7 @@ export function mount(el, saved) {
   if (saved) form = { ...form, ...saved };
   fill(el,
     h('section.band', h('div.lead', h('h1', 'Rank your campaigns'),
-      h('p', 'In Creator Connections, brands add 10% or more to the normal 1 to 4%. That’s where most of the money is. Paste the campaigns you can see and find out which deserve a video.'))),
+      h('p', 'In Creator Connections, brands add 10% or more to the normal 0.5 to 4%. That’s where most of the money is. Paste the campaigns you can see and find out which deserve a video.'))),
     h('section.wrap.two', pasteForm(), brands()),
     h('section.wrap', { id: 'campaign-list' }));
   paintList();

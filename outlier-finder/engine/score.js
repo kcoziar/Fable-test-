@@ -19,8 +19,8 @@ export const ASSUMPTIONS = {
   // Most sales one video is credited with in a month, however popular the product is. A full-time
   // creator reports that most of their best sellers stop at about 50 and the very best at about 100.
   maxUnits: { low: 50, likely: 50, high: 100 },
-  // What a newcomer earns from the same product. Newcomers report $0.35 to $0.90 of onsite commission
-  // a month for each video. Half brings the middle product in the list to $0.67.
+  // What a newcomer earns from the same product. A judgment: the few published beginner numbers come to
+  // between a fifth and three fifths of the full-time creator's income per video.
   beginner: 0.5,
   campaignBonus: 0.10, // smallest bonus a Creator Connections campaign may offer
   returns: 0.07, // share of orders sent back, which cancels the commission

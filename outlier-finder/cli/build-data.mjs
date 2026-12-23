@@ -28,6 +28,7 @@ const asOf = new Date(`${date}T00:00:00Z`);
 
 const LOWEST_RATING = 4.0; // below this, returns eat the commission
 const LOWEST_TO_BUY = 4.2; // for products you would spend money on
+const NOT_FOR_VIDEO = /shock collar/i; // Amazon rejects videos that promote violence against animals
 
 const pages = new Map();
 for (const line of fs.readFileSync(checkedFile, 'utf8').split('\n')) {
@@ -53,12 +54,13 @@ for (const line of fs.readFileSync(checkedFile, 'utf8').split('\n')) {
 const all = [...pages.values()];
 // Judged at an experienced creator's results, so the stricter rating also covers what becomes worth buying as you improve.
 const { list } = rankProducts(all, { seasons, asOf, scale: 1 });
-const left = { rating: 0, sameListing: 0 };
+const left = { rating: 0, sameListing: 0, notForVideo: 0 };
 const seen = new Set();
 const keep = [];
 for (const s of list) { // best first, so the first variant of a listing is the best one
   const buying = s.verdict === 'buy' || s.verdict === 'campaign';
   if (s.rating && s.rating < (buying ? LOWEST_TO_BUY : LOWEST_RATING)) { left.rating++; continue; }
+  if (NOT_FOR_VIDEO.test(s.title)) { left.notForVideo++; continue; }
   const listing = s.parentAsin || s.asin;
   if (seen.has(listing)) { left.sameListing++; continue; }
   seen.add(listing);

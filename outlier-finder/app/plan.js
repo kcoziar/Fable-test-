@@ -82,7 +82,7 @@ function levers() {
       li('Go where the spots are free.', `In our scan ${share(summary.bySource.new)} of new releases still had a free creator spot. Among bestsellers it was ${share(summary.bySource.best)}.`),
       li('Keep going.', 'Most of the first year’s videos earn little on their own. The library is what pays, and it has to be topped up.')),
     h('h2', 'What to expect in the first year'),
-    h('p', 'Beginners who have published their numbers earned about $20 to $250 in their third month and $100 to $600 in their sixth. After a year, $300 to $1,000 a month is a fair hope. Only a few percent of creators ever pass $10,000 a month, so keep your job and keep product spending low until your own results tell you more.'),
+    h('p', 'Few beginners publish their numbers. Going by those who have, expect about $20 to $250 in the third month and $100 to $600 in the sixth. After a year, $300 to $1,000 a month is a fair hope. Only a few percent of creators ever pass $10,000 a month, so keep your job and keep product spending low until your own results tell you more.'),
     h('p', 'Amazon pays about 60 days after the end of the month, so January’s earnings arrive around April 1. Set aside money for tax as you go.'),
   ];
 }
