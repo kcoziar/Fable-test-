@@ -43,14 +43,15 @@ export function buyers(bought) {
 
 const daysOld = (video, now) => (video.uploaded ? (now - Date.parse(video.uploaded)) / DAY : null);
 
-// How much room is left for another influencer video.
-export function videoRoom(p, now) {
+// How much room is left for another influencer video. `seen` is when the page was checked and
+// `live` when your video would be up, both in milliseconds.
+export function videoRoom(p, seen, live = seen + ASSUMPTIONS.daysUntilLive * DAY) {
   const row = p.row || [];
   const inRow = row.filter((v) => v.maker === 'influencer');
   const brandVideos = p.brandVideos ?? (p.topVideos || []).length;
   const others = Math.max(0, (p.videoBadge || 0) - brandVideos);
   const seesAll = row.length < 10; // Amazon loads ten at first, so a shorter row is the full list
-  const ages = inRow.map((v) => daysOld(v, now)).filter((d) => d != null).sort((a, b) => a - b);
+  const ages = inRow.map((v) => daysOld(v, seen)).filter((d) => d != null).sort((a, b) => a - b);
   const recent = ages.filter((d) => d <= 60).length;
   const room = {
     influencers: inRow.length,
@@ -71,7 +72,7 @@ export function videoRoom(p, now) {
   else if (others < TOP_SPOTS) room.taken = Math.min(others, inRow.length);
   else if (inRow.length >= TOP_SPOTS) room.taken = TOP_SPOTS;
   // Assume rivals keep arriving at the pace of the last two months until your video is live.
-  if (room.taken != null) room.takenWhenLive = Math.min(TOP_SPOTS, room.taken + recent * (ASSUMPTIONS.daysUntilLive / 60));
+  if (room.taken != null) room.takenWhenLive = Math.min(TOP_SPOTS, room.taken + recent * ((live - seen) / DAY / 60));
   room.state = room.taken == null ? 'unclear' : room.taken >= TOP_SPOTS ? 'full' : room.taken >= 3 ? 'nearly' : 'open';
   return room;
 }
@@ -106,17 +107,18 @@ export function scoreProduct(p, {
   seasons = {}, asOf = new Date(), bonus = ASSUMPTIONS.campaignBonus, resale = ASSUMPTIONS.resale, scale = 1,
 } = {}) {
   const now = asOf.getTime();
+  const seen = Math.min(now, p.checked ? Date.parse(p.checked) : now); // sales and videos are from this day
+  const live = now + ASSUMPTIONS.daysUntilLive * DAY;
   const season = seasons[p.type] || null;
   const key = p.rateKey || rateKey(p);
   const rate = RATES[key].onsite;
   const count = buyers(p.bought);
-  const room = videoRoom(p, now);
+  const room = videoRoom(p, seen, live);
   if (!count || !p.price) return { ...p, rateKey: key, rate, room, usable: false };
 
-  const live = new Date(now + ASSUMPTIONS.daysUntilLive * DAY);
-  const index = windowIndex(season, asOf);
+  const index = windowIndex(season, new Date(seen));
   // Search interest exaggerates how far sales fall out of season, so growth is capped.
-  const change = Math.min(ASSUMPTIONS.maxGrowth, ahead(season, live, ASSUMPTIONS.months) / index);
+  const change = Math.min(ASSUMPTIONS.maxGrowth, ahead(season, new Date(live), ASSUMPTIONS.months) / index);
   const monthly = count.mid * change; // buyers in an average coming month
   const chance = spotChance(room, p.bought);
   const returns = p.returnedBadge ? ASSUMPTIONS.returnsFlagged : ASSUMPTIONS.returns;
@@ -161,6 +163,7 @@ export function scoreProduct(p, {
     // Sales credited to you that cover the full price, if you keep the product.
     salesToCover: { base: Math.ceil(1 / (rate * (1 - returns))), campaign: Math.ceil(1 / ((rate + bonus) * (1 - returns))) },
     listedDays,
+    ageDays: Math.floor((now - seen) / DAY), // how old the check is
   };
   scored.flags = flags(scored);
   scored.verdict = verdict(scored);
