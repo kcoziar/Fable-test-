@@ -26,16 +26,23 @@ export function put(el, ...kids) {
 
 export const fill = (el, ...kids) => { el.replaceChildren(); return put(el, ...kids); };
 
-// Paint part of the page again and leave the keyboard focus on the same control.
+// Where to put the keyboard focus once `on` is gone: the same control, or the one in the next row or the one before.
+function places(on) {
+  if (on.id) return [`#${CSS.escape(on.id)}`];
+  const row = on.closest('[data-asin]');
+  if (!row) return [];
+  const list = row.closest('[id]'); const kind = [on.localName, ...on.classList].join('.');
+  const at = (r) => `#${list.id} [data-asin${r ? `="${r.dataset.asin}"` : ''}] ${kind}`;
+  return list ? [...[row, row.nextElementSibling, row.previousElementSibling].filter(Boolean).map(at), at()] : [];
+}
+const goBack = (list) => list.map((q) => document.querySelector(q)).find(Boolean)?.focus({ preventScroll: true });
+
+// Paint part of the page again and leave the keyboard focus where it was.
 export function repaint(box, paint) {
   const on = document.activeElement;
-  let same = null;
-  if (box?.contains(on)) {
-    const row = on.closest('[data-asin]');
-    same = on.id ? `#${CSS.escape(on.id)}` : row ? `[data-asin="${row.dataset.asin}"] ${[on.localName, ...on.classList].join('.')}` : null;
-  }
+  const back = box?.contains(on) ? places(on) : [];
   paint();
-  if (same) box.querySelector(same)?.focus({ preventScroll: true });
+  goBack(back);
 }
 
 export function svg(tag, props = {}, ...kids) {
@@ -94,14 +101,21 @@ export const button = (text, onclick, kind = '', props = {}) => h(`button.btn${k
 
 export const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 
+// An open panel covers the rest of the page, so it has a place for messages of its own
 let toastTimer;
 export function toast(text) {
-  const box = $('toast');
+  const box = document.querySelector(`${$('sheet').open ? '#sheet' : 'body'} > .toast`);
+  const foot = $('sheet').querySelector('.sheet-foot'); // its buttons stay free
+  box.style.bottom = $('sheet').open && foot ? `${foot.offsetHeight + 12}px` : '';
+  for (const old of document.querySelectorAll('.toast.on')) old.classList.remove('on');
   box.textContent = text;
   box.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.classList.remove('on'), 4500);
+  toastTimer = setTimeout(() => box.classList.remove('on'), Math.max(4500, text.length * 70));
 }
+
+// Tells screen readers about a result that appears elsewhere on the page.
+export const say = (text) => { $('said').textContent = text; };
 
 export function copyButton(text, label = 'Copy') {
   const b = button(label, async () => {
@@ -114,20 +128,21 @@ export function copyButton(text, label = 'Copy') {
 // ---- the panel that slides over the list ----
 
 let closed = null;
+let opener = [];
 export function openSheet({ title, body, foot, onclose }) {
   const sheet = $('sheet');
   closed = onclose || null;
-  fill(sheet,
+  fill($('sheet-in'),
     h('div.sheet-head', h('h2', { id: 'sheet-title', tabindex: '-1' }, title), button('Close', () => sheet.close(), 'small')),
     h('div.sheet-body', body),
     foot ? h('div.sheet-foot', foot) : null);
-  if (!sheet.open) sheet.showModal();
+  if (!sheet.open) { opener = places(document.activeElement); sheet.showModal(); }
   sheet.querySelector('.sheet-body').scrollTop = 0;
   $('sheet-title').focus();
 }
 export function closeSheet() { if ($('sheet').open) $('sheet').close(); }
 export function setupSheet() {
   const sheet = $('sheet');
-  sheet.addEventListener('close', () => { const f = closed; closed = null; sheet.replaceChildren(); f?.(); });
+  sheet.addEventListener('close', () => { const f = closed; closed = null; fill($('sheet-in')); f?.(); if (document.activeElement === document.body) goBack(opener); });
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); }); // a tap beside the panel
 }

@@ -5,10 +5,11 @@ import { toast } from './ui.js';
 export function readCsv(text) {
   const rows = []; let line = []; let cell = ''; let quoted = false;
   const t = text.replace(/^\uFEFF/, '');
+  const sep = t.split(/\r?\n/, 12).some((l) => /\t.*\t/.test(l)) ? '\t' : ','; // some of Amazon’s “CSV” files use tabs
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
-    if (quoted) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; } else if (c === '"') quoted = true;
-    else if (c === ',' || c === '\t') { line.push(cell); cell = ''; } else if (c === '\n' || c === '\r') {
+    if (quoted) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; } else if (c === '"' && cell === '') quoted = true;
+    else if (c === sep) { line.push(cell); cell = ''; } else if (c === '\n' || c === '\r') {
       if (c === '\r' && t[i + 1] === '\n') i++;
       line.push(cell); cell = '';
       if (line.some((x) => x !== '')) rows.push(line);
@@ -33,9 +34,10 @@ const cell = (v) => {
 export async function saveCsv(filename, rows) {
   if (!(await canDownload())) { toast('Files can’t be saved from this view.'); return; }
   try {
-    await downloads.save({ filename, data: rows.map((r) => r.map(cell).join(',')).join('\r\n') });
+    await downloads.save({ filename, data: `\uFEFF${rows.map((r) => r.map(cell).join(',')).join('\r\n')}` }); // the mark tells Excel it’s UTF-8
     toast(`Saved ${filename}.`);
   } catch (e) {
-    if (e?.code !== 'declined') toast('The file could not be saved. Try again in a moment.');
+    if (e?.code === 'declined') return;
+    toast(e?.code === 'rate_limited' ? 'The file could not be saved. Try again in a moment.' : 'Files can’t be saved here. Open this page in a browser or on a computer to save it.');
   }
 }

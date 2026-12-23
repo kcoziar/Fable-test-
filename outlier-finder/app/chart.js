@@ -24,11 +24,11 @@ export function lineChart(box, { lines, startMonth, label }) {
     const dots = lines.map((l) => svg('circle', { class: `dot ${l.main ? 'main' : ''}`, r: 5, cx: -9, cy: -9 }));
     const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': label, tabindex: 0 },
       grid.map((v) => [svg('line', { class: v === 0 ? 'zero' : 'grid', x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v) }), svg('text', { class: 'tick', x: pad.l, y: y(v) - 5 }, money(v).replace('.00', ''))]),
-      Array.from({ length: Math.floor((n - 1) / 12) + 1 }, (_, i) => i * 12).map((i) => svg('text', { class: 'tick', x: x(Math.max(0, i - (i ? 1 : 0))), y: H - 8, 'text-anchor': i ? 'middle' : 'start' }, i || 'Month 1')),
-      n % 12 === 0 ? svg('text', { class: 'tick', x: x(n - 1), y: H - 8, 'text-anchor': 'middle' }, n) : null,
+      Array.from({ length: Math.floor((n - 1) / 12) + 1 }, (_, i) => i * 12).map((i) => svg('text', { class: 'tick', x: x(Math.max(0, i - (i ? 1 : 0))), y: H - 8, 'text-anchor': i ? 'middle' : 'start' }, i || 1)),
+      n % 12 === 0 ? svg('text', { class: 'tick', x: x(n - 1), y: H - 8, 'text-anchor': 'middle' }, `Month ${n}`) : null,
       [...lines].sort((a, b) => (a.main ? 1 : 0) - (b.main ? 1 : 0)).map((l) => svg('path', { class: `line ${l.main ? 'main' : ''}`, d: l.values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('') })),
       ends.map((e) => [svg('circle', { class: `dot ${e.l.main ? 'main' : ''}`, r: 4, cx: x(n - 1), cy: y(e.l.values.at(-1)) }),
-        svg('text', { class: `name ${e.l.main ? 'main' : ''}`, x: x(n - 1) + 10, y: e.y + 1 }, e.l.label), svg('text', { class: 'tick', x: x(n - 1) + 10, y: e.y + 16 }, `${money(e.l.values.at(-1))} a month`)]),
+        svg('text', { class: `name ${e.l.main ? 'main' : ''}`, x: x(n - 1) + 10, y: e.y + 1 }, e.l.label), svg('text', { class: 'tick', x: x(n - 1) + 10, y: e.y + 16 }, `${money(e.l.values.at(-1))} in ${monthName(startMonth + n - 1)}`)]),
       cursor, dots);
     const tip = h('div.tip', { hidden: true });
     const show = (i) => {

@@ -12,28 +12,32 @@ export class ScanError extends Error {
 }
 
 const CONNECTORS = 'claude.ai, under Settings and then Connectors';
+const ALLOW = 'Firecrawl needs your permission. Try again and choose Allow when Claude asks.';
+const CLOSED = 'Pages can’t use this Firecrawl tool on your account.';
+const QUIET = 'Firecrawl isn’t answering. Try again in a minute.';
 const SAY = {
   off: 'Live checks only work when you open this page on claude.ai. You can still type the numbers in yourself.',
   needs_reauth: `Your Firecrawl connection has expired. Reconnect it on ${CONNECTORS}.`,
   server_not_connected: `Firecrawl isn’t connected. Add it on ${CONNECTORS}.`,
   selection_required: 'You have more than one Firecrawl connection. Try again and choose one when Claude asks.',
   not_in_manifest: 'This page isn’t allowed to use Firecrawl yet. Try again and choose Allow when Claude asks.',
-  approval_required: 'Firecrawl needs your permission. Try again and choose Allow when Claude asks.',
-  consent_required: 'Firecrawl needs your permission. Try again and choose Allow when Claude asks.',
-  blocked_by_policy: 'Pages can’t use this Firecrawl tool on your account.',
+  approval_required: ALLOW, consent_required: ALLOW, consent_denied: ALLOW, not_granted: ALLOW,
+  blocked_by_policy: CLOSED, org_disabled: CLOSED,
   rate_limited: 'Too many checks at once. Wait a minute and carry on.',
-  server_unavailable: 'Firecrawl isn’t answering. Try again in a minute.',
+  server_unavailable: QUIET, unavailable: QUIET,
   cancelled: 'Stopped.',
 };
+const TERMS = 'Firecrawl wants you to accept the terms for its Amazon data first. Do that in your account on firecrawl.dev, then try again.';
 function explain(e) {
   if (SAY[e?.code]) return SAY[e.code];
   const text = String(e?.message || '');
   if (/credit|payment|402/i.test(text)) return 'Your Firecrawl account is out of credits.';
+  if (/\bterms\b/i.test(text)) return TERMS;
   if (e?.code === 'tool_error') return 'Amazon or Firecrawl refused this one. Try it again later.';
   return 'The check didn’t work. Try again in a minute.';
 }
 // These won't get better by trying the next product.
-export const isFatal = (e) => /^(off|needs_reauth|server_not_connected|selection_required|not_in_manifest|approval_required|consent_required|blocked_by_policy|capability_|not_granted|held_export)/.test(e?.code || '')
+export const isFatal = (e) => /^(off|needs_reauth|server_not_connected|selection_required|not_in_manifest|approval_required|consent_|blocked_by_|org_disabled|unavailable|capability_|not_granted|held_)/.test(e?.code || '')
   || /out of credits/.test(e?.message || '');
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,7 +75,7 @@ const readPage = (result) => pieces(result).map((x) => x.parsed || x.data?.parse
 const readList = (result) => {
   const answer = pieces(result).map((x) => x.data?.alexandria?.[0] || x.alexandria?.[0]).find(Boolean);
   if (!answer) return null;
-  if (answer.error) throw new ScanError('list', 'Amazon didn’t return that list. Try again, or choose another one.');
+  if (answer.error) throw new ScanError('list', /\bterms\b/i.test(JSON.stringify(answer.error)) ? TERMS : 'Amazon didn’t return that list. Try again, or choose another one.');
   return Array.isArray(answer.data?.results) ? answer.data.results : null;
 };
 

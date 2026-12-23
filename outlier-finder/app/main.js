@@ -1,4 +1,4 @@
-import { $, h, fill, setupSheet, closeSheet } from './ui.js';
+import { $, h, fill, setupSheet, closeSheet, toast } from './ui.js';
 import * as store from './store.js';
 import * as data from './data.js';
 import * as picks from './picks.js';
@@ -26,9 +26,10 @@ function show(name, top = true) {
 
 function paintStatus() {
   const s = store.status;
-  const text = s.problem || (s.slow ? 'Your saved lists are slow to load. You can start already; what you change is kept.' : '');
+  const text = s.problem || (s.slow ? 'Your saved lists are slow to load. Keep this page open until this message goes away, or your changes are lost.' : s.place === 'browser' && window.claude ? 'Your saved lists can’t be opened on this visit. Nothing is deleted. Reload the page to try again. Until then, your changes are kept in this browser.' : '');
   const bar = $('status');
   bar.textContent = text; bar.hidden = !text;
+  if (s.problem) toast(s.problem); // the note may be far above what's on screen
   $('saved-in').textContent = s.place === 'browser' ? 'Your lists are kept in this browser only.' : s.place === 'cloud' ? 'Your lists are saved privately with this page.' : '';
 }
 
@@ -39,6 +40,7 @@ store.onChange((what) => {
   const now = store.prefs().resale; const own = data.ownResults().scale;
   if (what === 'found' || now !== resale || own !== scale) { resale = now; scale = own; data.rescore(); }
   if (tab) TABS[tab].update(what);
+  if (what === 'videos') document.querySelector('#sheet .btn.save')?.repaint?.();
 });
 
 async function start(saved) {

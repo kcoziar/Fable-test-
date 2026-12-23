@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { forecast, pace, lifetime, LEVELS, FADE } from '../engine/plan.js';
-import { parseCampaigns, scoreCampaign, rankCampaigns, readDate, findAsins } from '../engine/campaigns.js';
+import { parseCampaigns, scoreCampaign, rankCampaigns, daysNeeded, readDate, findAsins } from '../engine/campaigns.js';
 import { scoreProduct } from '../engine/score.js';
 
 const NOW = new Date('2026-12-23T12:00:00');
@@ -68,6 +68,45 @@ B0TEST0001 10% ends 2027-08-01`);
     { asin: 'B0TEST0002', bonus: 0.15, ends: '2027-06-30', budgetLeft: 300, slotsLeft: null },
   ]);
   assert.deepEqual(parseCampaigns('hello'), []);
+  assert.deepEqual(parseCampaigns(null), []);
+});
+
+test('reads the details page of a campaign, with the link above or below it', () => {
+  const details = (rate, left, ends) => `Commission rate\n${rate}\nCampaign Budget\n$50,000.00\nBudget Remaining\n${left}\nStart date\nDec 1, 2026\nEnd date\n${ends}`;
+  const want = [
+    { asin: 'B0TEST0001', bonus: 0.1, ends: '2027-03-31', budgetLeft: 120, slotsLeft: null },
+    { asin: 'B0TEST0002', bonus: 0.2, ends: '2027-07-01', budgetLeft: 900.5, slotsLeft: null },
+  ];
+  const one = details('10%', '$120.00', 'Mar 31, 2027'); const two = details('20%', '$900.50', 'Jul 1, 2027');
+  assert.deepEqual(parseCampaigns(`B0TEST0001\n${one}\nB0TEST0002\n${two}`), want);
+  assert.deepEqual(parseCampaigns(`${one}\nhttps://www.amazon.com/dp/B0TEST0001\n${two}\nhttps://www.amazon.com/dp/B0TEST0002`), want);
+  assert.equal(parseCampaigns(`B0TEST0001 ${one.replaceAll('\n', ' ')}`)[0].budgetLeft, 120);
+});
+
+test('a campaign with several products gives each of them its details', () => {
+  const link = (n) => `https://www.amazon.com/Acme-Washer/dp/B0TEST000${n}/ref=sr_1_1?keywords=10%25+off`; const details = 'Commission rate: 10%\nRemaining budget: $4,589.45\nDates: 12/19/26 - 3/31/27';
+  const want = [1, 2, 3].map((n) => ({ asin: `B0TEST000${n}`, bonus: 0.1, ends: '2027-03-31', budgetLeft: 4589.45, slotsLeft: null }));
+  const links = [1, 2, 3].map(link).join('\n');
+  assert.deepEqual(parseCampaigns(`${links}\n${details}`), want);
+  assert.deepEqual(parseCampaigns(`${details}\n${links}`), want);
+  assert.deepEqual(parseCampaigns(`${details}\n${links}\nCommission rate: 25%\n${link(4)}`).map((c) => c.bonus), [0.1, 0.1, 0.1, 0.25]);
+  // A list with one product a line: the first has no details, and it doesn't borrow any
+  assert.deepEqual(parseCampaigns('B0TEST0001\nB0TEST0002 12% ends Mar 31, 2027').map((c) => c.bonus), [null, 0.12]);
+  assert.deepEqual(parseCampaigns('https://www.amazon.com/dp/B0TEST0001,15%,2027-03-31')[0].bonus, 0.15);
+});
+
+test('a discount or the share of taken places isn’t the bonus', () => {
+  assert.equal(parseCampaigns('B0TEST0001 40% off, commission rate 12%, 93% full, 746/800')[0].bonus, 0.12);
+  assert.equal(parseCampaigns('B0TEST0001 15% bonus, 93% claimed')[0].bonus, 0.15);
+  assert.equal(parseCampaigns('B0TEST0001 93% full')[0].bonus, null);
+  assert.equal(parseCampaigns('B0TEST0001 746/800 places')[0].slotsLeft, 54);
+});
+
+test('reads rows from a spreadsheet by their headings', () => {
+  assert.deepEqual(parseCampaigns('Campaign\tASIN\tCommission rate\tEnd date\tBudget left\nA\tB0TEST0001\t12\t3/31/2027\t$4.2k\nB\tB0TEST0002\t15%\t2/28/2027\t300'), [
+    { asin: 'B0TEST0001', bonus: 0.12, ends: '2027-03-31', budgetLeft: 4200, slotsLeft: null },
+    { asin: 'B0TEST0002', bonus: 0.15, ends: '2027-02-28', budgetLeft: 300, slotsLeft: null },
+  ]);
 });
 
 const product = scoreProduct({
@@ -83,6 +122,63 @@ test('a good campaign on a product with room is worth buying for', () => {
   assert.equal(c.paidDays, 162);
   assert.ok(c.profit > 0);
   assert.ok(c.salesToCover >= 1);
+});
+
+test('campaigns pasted as one line keep their own numbers', () => {
+  const [A, B, C] = ['B0H5YWS7J9', 'B0HQNVX92R', 'B0HH8QPMVC']; const page = (c) => `https://www.amazon.com/dp/${c}/ref=sr_1_3?keywords=27%22`;
+  const read = (text) => parseCampaigns(text).map((c) => [c.asin, c.bonus, c.ends, c.budgetLeft]);
+  const wanted = [[A, 0.12, '2027-03-01', null], [B, 0.15, '2027-05-01', null]];
+  assert.deepEqual(read(`${A} 12% ends Mar 1, 2027 ${B} 15% ends May 1, 2027`), wanted);
+  assert.deepEqual(read(`${page(A)} 12% ends Mar 1, 2027 ${page(B)} 15% ends May 1, 2027`), wanted);
+  assert.deepEqual(read(`12% ends Mar 1, 2027 ${A} 15% ends May 1, 2027 ${B}`), wanted);
+  assert.deepEqual(read(`Acme hose ${A} ${page(A)} 12% ends Mar 1, 2027 Beta grill ${B} 15% ends May 1, 2027`), wanted);
+  assert.deepEqual(read(`${A} 12% 3/1/2027 Budget left $900 ${B} 15% 5/1/2027 Budget left $80 ${C} 20% 6/1/2027 Budget left $3,000`), [[A, 0.12, '2027-03-01', 900], [B, 0.15, '2027-05-01', 80], [C, 0.2, '2027-06-01', 3000]]);
+  assert.deepEqual(read(`${A} ${B} 12% ends Mar 1, 2027, now 15% off`), [[A, 0.12, '2027-03-01', null], [B, 0.12, '2027-03-01', null]], 'one campaign for two products stays one');
+});
+
+test('only what is left of the budget counts, not the total, a date or a percentage', () => {
+  const left = (text) => parseCampaigns(`https://www.amazon.com/dp/B0TEST0001\nCommission rate 12%\n${text}`)[0].budgetLeft;
+  for (const [text, want] of [
+    ['Budget Remaining\n$120.00', 120], ['Campaign Budget $50,000.00 Budget Remaining $12.40', 12.4], ['Total budget $50,000 Remaining $120', 120], ['Budget: $4,200 of $5,000 left', 4200], ['Remaining budget: $4.2k', 4200], ['Budget $300', 300],
+    ['Budget\n$50,000.00', null], ['Budget still available\nEnds Mar 31', null], ['Total budget $50,000 Budget remaining: 2%', null], ['12 spots left $50,000 budget', null], ['No limit on the budget, 3 places left', null],
+  ]) assert.equal(left(text), want, text);
+});
+
+test('buying needs a campaign that runs long enough', () => {
+  const day = (n) => new Date(NOW.getTime() + (n - 1) * 86400000).toLocaleDateString('en-CA'); // 2027-03-31, and today counts
+  for (const bonus of [0.1, 0.15, 0.2]) {
+    const n = daysNeeded(product, bonus);
+    assert.equal(campaign({ bonus, ends: day(n) }).verdict, 'buy');
+    const short = campaign({ bonus, ends: day(n - 1) });
+    assert.equal(short.verdict, 'accept');
+    assert.match(short.reasons.join(' '), new RegExp(`${n} more days`));
+    assert.ok(campaign({ bonus, ends: day(n) }).profit > 0);
+  }
+  assert.ok(daysNeeded(product, 0.2) < daysNeeded(product, 0.1));
+  assert.equal(daysNeeded(product, 0.001), null);
+  assert.equal(campaign({ ends: null }).verdict, 'check', 'no end date, no purchase');
+});
+
+test('no purchase without a free spot, or when something speaks against it', () => {
+  const six = Array.from({ length: 6 }, () => ({ maker: 'influencer', seconds: 60, uploaded: '2026-03-01' }));
+  const judge = (over) => scoreCampaign({ asin: 'B0TEST0001', bonus: 0.3, ends: '2027-12-01' }, scoreProduct({ asin: 'B0TEST0001', title: 'Acme washer', price: 100, bought: 8000, productGroup: 'home', variants: 1, videoBadge: 2, brandVideos: 1, row: six.slice(0, 1), ...over }, { asOf: NOW }), { asOf: NOW });
+  assert.equal(judge({}).verdict, 'buy');
+  assert.equal(judge({ row: six, videoBadge: 7 }).verdict, 'accept');
+  assert.equal(judge({ dontBuy: 'woot' }).verdict, 'accept');
+  assert.match(judge({ dontBuy: 'woot' }).reasons.join(' '), /Woot/);
+  assert.match(judge({}).reasons.join(' '), /still budget left and that “Sold by” on the product page names the seller who runs the campaign/);
+  assert.equal(judge({ unavailable: true }).verdict, 'accept');
+  assert.equal(judge({ returnedBadge: true }).verdict, 'skip');
+  assert.equal(judge({ brand: 'Apple' }).verdict, 'skip');
+});
+
+test('a video you already have needs no purchase and earns sooner', () => {
+  for (const [step, wait] of [['film', 21], ['ordered', 28], ['filmed', 18], ['uploaded', 16], ['live', 0]]) {
+    const c = campaign({ step, own: step === 'film' });
+    assert.equal(c.wait, wait, step); assert.equal(c.cost, 0);
+    assert.equal(c.verdict, step === 'film' || step === 'ordered' ? 'film' : 'join');
+  }
+  assert.ok(campaign({ step: 'live' }).earn.likely > campaign({ step: 'ordered' }).earn.likely);
 });
 
 test('the bonus only counts while it lasts', () => {

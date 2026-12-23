@@ -30,6 +30,26 @@ test('plans never promise a result, a price or a rating', () => {
   for (const f of ALL) for (const t of texts(f)) if (/\b(cures?|heals?|treats|relief|circulation|heat stroke)\b/i.test(t)) assert.match(t, /don’t|never|no words such as/i, `${f.key}: ${t}`);
 });
 
+test('risky products carry their own warning', () => {
+  for (const [key, warning] of [
+    ['pressure-washer', /cut skin.*GFCI/], ['shop-vac', /GFCI/], ['bidet', /GFCI/], ['ceiling-fan', /breaker.*ladder/], ['thermostat', /breaker/],
+    ['heater', /into the wall.*three feet/], ['heated-blanket', /Never fold.*babies/], ['heated-mug', /burn/], ['steam-cleaner', /burns/],
+    ['gas-fire-pit', /Outdoors only.*soapy water/], ['propane-torch', /Outdoors only.*burn ban/], ['patio-heater', /outdoors only/], ['grill', /outdoors only.*soapy water/],
+    ['power-bank', /hot car.*swells/], ['power-station', /hot car.*fuel generator outdoors/], ['e-ride', /own charger/],
+    ['yard-tool', /ladder.*blade/], ['power-tool', /eye protection/], ['mixer', /blades/], ['lights', /ladder.*rain/],
+    ['pet-collar', /Never film an animal getting a shock/], ['bark-collar', /Never film an animal getting a shock/], ['baby-gear', /adult/], ['basketball', /adult/],
+  ]) assert.match(FAMILIES.find((f) => f.key === key).care, warning, key);
+});
+
+test('titles list only what the plan shows, and take no fault for granted', () => {
+  for (const f of ALL) for (const t of f.titles) {
+    const shown = f.tests.flat().join(' ');
+    if (/noise|loud|quiet/i.test(t)) assert.match(shown, /voice|talk|hear|loud|quiet|listen|sounds like/i, `${f.key}: ${t}`);
+    if (/battery|run time|one charge/i.test(t)) assert.match(shown, /battery|empty|stops?\b|charg/i, `${f.key}: ${t}`);
+    assert.doesNotMatch(t, /\bfails?\b|missing|broken|wrong/i, `${f.key}: ${t}`);
+  }
+});
+
 const plan = (title, category, brand = 'Acme') => brief({ title, category, brand });
 
 test('products get the plan that fits', () => {
@@ -45,6 +65,16 @@ test('products get the plan that fits', () => {
     ['31.5" Cat Litter Box Enclosure Furniture', 'Litter Box Enclosures', 'plain-litter-box'],
     ['Wireless Over-Ear Headphones', undefined, 'headphones'],
     ['Heated Neck and Back Massager', undefined, 'massager'],
+    ['Heated Mattress Pad Queen Size with 10 Heat Settings', 'Electric Mattress Pads', 'heated-blanket'],
+    ['Heated Seat Cushion for Office Chair, 7 Heat Levels', 'Back & Seat Cushions', 'heated-blanket'],
+    ['Compact Vacuum Sealer for Food with 30 Reusable Vacuum Bags', 'Vacuum Sealers', 'vacuum-sealer'],
+    ['Power Bank, 26,250mAh 300W Fast Charging', 'Portable Power Banks', 'power-bank'],
+    ['Propane Torch with One-Touch Max Fire', 'Weed Torches', 'propane-torch'],
+    ['Extra Large Floor Magnifying Glass with Light and Stand', 'Magnifiers', 'magnifier'],
+    ['Outdoor Storage Cabinet 36 Cu Ft, Portable Horizontal Storage Shed', 'Storage Sheds', 'outdoor-storage'],
+    ['2-in-1 Dog Shock Collar & Dog Bark Collar', 'Electronic Training Collars', 'bark-collar'],
+    ['Wagon Stroller for 2 Kids, 180lbs Capacity', 'Pull-Along Wagons', 'baby-gear'],
+    ['Farmhouse Kitchen Island with Trash Can Storage & Drop Leaf', 'Mobile Storage Islands', 'furniture'],
   ]) assert.equal(plan(title, category).family, family, title);
 });
 
@@ -61,10 +91,20 @@ test('titles read well', () => {
   const [ask, list] = plan('NEO CHAIR Office Desk Chair with Lumbar Support', 'Home Office Desk Chairs', 'NEO CHAIR').titles;
   assert.match(ask, /the NEO CHAIR /); assert.doesNotMatch(ask, /chair chair/i); assert.match(list, /^NEO CHAIR: /);
   assert.match(plan('Hair Clippers for Men', 'Hair Clippers').titles[0], /^Do the Acme hair clippers /);
-  assert.match(plan('Floor Lamp with Remote', 'Floor Lamps').titles[0], /^How bright is the Acme floor lamp\?$/);
+  assert.match(plan('Floor Lamp with Remote', 'Floor Lamps').titles[0], /^How bright is the Acme floor lamp after dark\?$/, 'a short title gets its ending');
+  assert.match(plan('Floor Lamp with Remote', 'Floor Lamps', 'A Much Longer Brand Name').titles[0], /^How bright is the A Much Longer Brand Name floor lamp\?$/, 'a long one doesn’t');
   assert.match(plan('Ergonomic Office Chair', 'Home Office Desk Chairs', '').titles[0], /this office chair/);
   assert.match(plan('Ergonomic Office Chair', 'Home Office Desk Chairs', 'Amazon Renewed').titles[0], /this office chair/);
   assert.match(plan('32" ViewFinity S7 Monitor', 'Monitors').titles[0], /the Acme monitor /);
+  for (const [title, category, name] of [
+    ['HomeFlex Level 2 EV Fast Charger, J1772, 50A', 'Charging Stations', 'EV charger'],
+    ['148Pcs Gel Nail Polish Kit with UV Light, Nail Tips, Nail Drill', 'Gel Polish', 'gel nail kit'],
+    ['Farmhouse Kitchen Island with Trash Can Storage & Drop Leaf', 'Mobile Storage Islands', 'kitchen island'],
+    ['Wagon Stroller for 2 Kids, 180lbs Capacity', 'Pull-Along Wagons', 'stroller wagon'],
+  ]) assert.ok(plan(title, category).titles[0].includes(`the Acme ${name}`), title);
+  assert.match(plan('Folding Dog Stairs, 4 Steps', 'Stairs & Steps').titles[2], /^How sturdy are the Acme dog stairs/);
+  assert.match(plan('Robot Vacuum and Mop', 'Robotic Vacuums', 'roborock').titles[1], /^Roborock /);
+  assert.match(plan('7L Smart Humidifier for Bedroom', 'Humidifiers', 'iFeiCho').titles[1], /^iFeiCho /, 'a brand keeps its own spelling');
   const long = plan('Twelve Setting Countertop Reverse Osmosis System', 'Under-Sink & Countertop Filtration', 'A Brand With A Remarkably Long Name').titles;
   assert.ok(long.every((t) => t.length <= 60), long.join(' | '));
   assert.ok(brief({}).titles.every((t) => t.length <= 60), 'works without any details');
@@ -80,6 +120,18 @@ test('the product list is covered', { skip: !fs.existsSync(file) && 'The product
   for (const s of list) for (const t of brief(s).titles) {
     assert.ok(t.length <= 60, `${t.length}: ${t}`);
     assert.ok(t.endsWith('?') || t.includes(': ') || t.startsWith('What to know about'), t);
-    assert.doesNotMatch(t, /\{|\}|undefined|\b(\w+) \1\b/i, t);
+    assert.doesNotMatch(t, /[{}[\]]|undefined|\b(\w+) \1\b/i, t);
   }
+  const titles = list.flatMap((s) => brief(s).titles);
+  assert.ok(titles.filter((t) => t.length >= 45).length / titles.length > .97, 'hardly any title is under 45 characters');
+});
+
+test('a thing nobody has a word for goes by the start of its own title', () => {
+  const titles = (title, brand) => brief({ title, brand }).titles;
+  assert.equal(titles('Uni Posca Paint Markers, 5M Medium Acrylic Markers', 'Uni')[0], 'What are the Uni Posca Paint Markers like up close?');
+  assert.equal(titles('Drive Medical Tub Transfer Bench for Bathtub', 'Drive Medical')[2], 'What to know about the Drive Medical Tub Transfer Bench');
+  assert.equal(titles('Gliese Solar Panel Mount 45 Inches', 'GLIESE')[1], 'Gliese Solar Panel Mount: size, setup and first use');
+  // Too long for a title: the brand and the last two words
+  assert.equal(titles('GameSir G7 Pro 8K PC Wireless Gaming Controller for Esports', 'GameSir')[1], 'GameSir gaming controller: size, setup and first use');
+  for (const t of titles('', '')) assert.ok(t.length <= 60 && /this product/i.test(t));
 });

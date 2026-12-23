@@ -5,7 +5,8 @@ import { FAMILIES, GENERAL } from './families.js';
 
 export { FAMILIES, GENERAL };
 
-const LONGEST = 60; // Amazon warns about longer video titles
+const SHORTEST = 45;
+const LONGEST = 60; // One tool company says that Amazon warns above 60. We found no Amazon page about it
 
 // Further on, titles are stuffed with search words, and what comes after "for" is what it's for
 const startOf = (title = '') => title.slice(0, 90);
@@ -33,10 +34,13 @@ const plain = (text) => (text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').t
 const word = (w) => `${w.replace(/s$/, '')}(?:s|es)?`;
 const pattern = (name) => new RegExp(`\\b${plain(name).split(' ').map(word).join(' ')}\\b`);
 
+// Names for things without a plan of their own
+const MORE_NAMES = ['climate fan', 'paddle game', 'hat steamer|hat steam machine', 'muscle stimulator', 'room sensor|occupancy sensor', 'tabletop fountain', 'coffee vacuum|grinder vacuum|coffee vacuum cleaner', 'bath jets', 'extension wrench', 'grill brush', 'callus remover'];
+
 // What to call it: the name that comes first in its title, the longer one if two start together
 function thingOf(p, family) {
   for (const text of [plain(startOf(p.title)), plain(p.category)]) {
-    const found = family.things.flatMap((entry) => {
+    const found = (family === GENERAL ? MORE_NAMES : family.things).flatMap((entry) => {
       const names = entry.split('|');
       return names.map((n) => ({ thing: names[0], at: text.search(pattern(n)), long: n.length })).filter((x) => x.at >= 0);
     }).sort((a, b) => a.at - b.at || b.long - a.long);
@@ -51,13 +55,20 @@ function nounOf(p) {
   const own = plain(nameIn(p.title)); const says = (name) => pattern(name).test(own);
   const last = (name) => plain(name).split(' ').at(-1);
   const one = /^[a-z][a-z -]*s$/i.test(p.category || '') && p.category.toLowerCase()
-    .replace(/(ch|sh|x|ss)es$/, '$1').replace(/ies$/, 'y').replace(/(?<!s)s$/, '');
+    .replace(/(ch|sh|x|ss)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
   if (one && says(last(one))) return one;
   if (!p.type || !says(last(p.type))) return null;
   return (says(p.type) ? p.type : last(p.type)).replace(/\b(tv|usb|led)\b/gi, (w) => w.toUpperCase()).replace('carplay', 'CarPlay');
 }
 
-const PLURAL = /(lights|headphones|earbuds|dumbbells|drawers|towels|clippers|containers|pans|chairs|boxes|speakers|shelves|paddles|mats)$/;
+// For the rare thing without any of these names: how its own title starts, or its last two words there
+function startName(p) {
+  const start = (p.title || '').split(/\s+(?:with|for|[-–—|])\s|[,:;(|]/i)[0].replace(/\s+[\d./]+\s?(inch(es)?|in|ft|feet|cm|mm|lbs?|oz|pack|pcs)\.?$/i, '').trim();
+  if (start.length >= 8 && start.length <= 33) return start; // longer ones don't fit into the titles
+  return p.brand && start.length > 33 ? nameOf(p.brand, start.split(' ').slice(-2).join(' ').toLowerCase()) : null;
+}
+
+const PLURAL = /(lights|headphones|earbuds|dumbbells|drawers|towels|clippers|containers|pans|chairs|boxes|speakers|shelves|paddles|mats|stairs|boots|jets)$/;
 
 // "Ninja" and "blender" -> "Ninja blender". Nothing is said twice: "NEO CHAIR", "Bio Bidet seat".
 function nameOf(brand, thing) {
@@ -70,20 +81,22 @@ function nameOf(brand, thing) {
   return `${b} ${words.join(' ')}`;
 }
 
-const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+// "iRestore" stays as it is, "roborock" gets a capital at the start of a title
+const upper = (text) => (/^[a-z][A-Z]/.test(text) ? text : text.charAt(0).toUpperCase() + text.slice(1));
 
 export function titlesFor(p, family) {
-  const thing = thingOf(p, family); const many = PLURAL.test(thing);
-  const named = nameOf(p.brand, thing);
+  const thing = thingOf(p, family); const own = thing === 'product' ? startName(p) : null;
+  const named = own || nameOf(p.brand, thing); const many = own ? /[^s]s$/.test(own) : PLURAL.test(thing);
   const fill = (template, name) => upper(template
     .replace(/\{is\}/gi, many ? 'are' : 'is')
     .replace(/\bdoes(?= \{the\})/i, (w) => (many ? (w[0] === 'D' ? 'Do' : 'do') : w))
     .replace('{the}', name ? `the ${name}` : `${many ? 'these' : 'this'} ${thing}`)
     .replace('{name}', name || `${many ? 'These' : 'This'} ${thing}`));
-  return family.titles.map((t) => {
-    const full = fill(t, named);
-    return full.length <= LONGEST ? full : fill(t, null);
-  });
+  const best = (template, name) => { // with the part in [brackets] only if it's too short without it
+    const short = fill(template.replace(/\[.*?\]/g, ''), name); const long = fill(template.replace(/[[\]]/g, ''), name);
+    return short.length < SHORTEST && long.length <= LONGEST ? long : short;
+  };
+  return family.titles.map((t) => { const title = best(t, named); return title.length <= LONGEST ? title : best(t, null); });
 }
 
 export function brief(p = {}) {

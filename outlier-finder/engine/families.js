@@ -9,6 +9,7 @@
 //   titles     {the} is "the Ninja blender" or "this blender", {name} the same at the start of a
 //              sentence, {is} and {does} follow one or many. They ask a question or list what is
 //              shown, so they stay true whatever the test shows
+//              [words] in brackets are added only when the title would be under 45 characters
 //
 // Every test works at home with everyday things and leaves the product fit to keep or resell.
 
@@ -26,7 +27,7 @@ export const FAMILIES = [
   {
     key: 'robot-vacuum', things: ['robot vacuum'], match: /robot(ic)? vacuums?/i, not: /pool|window/i,
     question: 'Will it clean well enough that I can stop vacuuming?',
-    titles: ['Does {the} get hair out of carpet?', '{name}: carpet, corners and noise', 'What does {the} leave behind?'],
+    titles: ['Does {the} get hair out of carpet?', '{name}: carpet, corners[, hair] and noise', 'How much does {the} leave behind?'],
     open: 'The robot driving through a line of oats, filmed from floor height.',
     tests: [
       ['Scatter a handful of oats and some hair or thread on a hard floor and on a rug. Send it over each once.', 'Both spots before and after, from the same angle.'],
@@ -42,7 +43,7 @@ export const FAMILIES = [
   {
     key: 'floor-washer', things: ['vacuum mop'], match: /household wet-dry|wet[- ]?dry vac\w* mop|vacuum (and |& )?mop\b|floor washer/i, not: /robot|shop/i,
     question: 'Does it replace vacuuming and mopping, or does it leave streaks?',
-    titles: ['Does {the} leave streaks?', '{name}: spills, streaks and cleanup', 'Can {the} replace a mop and bucket?'],
+    titles: ['Does {the} leave streaks[ on the floor]?', '{name}: spills, streaks and cleanup', 'Can {the} replace a mop and bucket?'],
     open: 'One pass through spilled milk and cereal.',
     tests: [
       ['Spill a splash of milk with some cereal on a sealed hard floor and go over it once.', 'The floor right after, from a low angle so that streaks show.'],
@@ -55,12 +56,12 @@ export const FAMILIES = [
     care: 'Use it only on sealed floors, with the cleaning liquid the manual allows.',
   },
   {
-    key: 'shop-vac', things: ['shop vac'], match: /shop vac|^wet-dry (shop )?vacuums/i,
+    key: 'shop-vac', things: ['wall vacuum', 'shop vac'], match: /shop vac|^wet-dry (shop )?vacuums/i,
     question: 'Can it handle water as well as sawdust?',
-    titles: ['Can {the} pick up a gallon of water?', '{name}: water, sawdust and noise', '{Is} {the} enough for a garage?'],
+    titles: ['Can {the} pick up a gallon of water?', '{name}: water, sawdust[, emptying] and reach', '{Is} {the} enough for a[ dirty] garage?'],
     open: 'The hose emptying a puddle.',
     tests: [
-      ['Pour a gallon of water on a garage floor and pick it up with a timer running.', 'The clock and how wet the floor stays.'],
+      ['Pour a gallon of water on a garage floor and pick it up with a timer running. Leave this out if the manual says dry use only.', 'The clock and how wet the floor stays.'],
       ['Vacuum up sawdust or dry leaves.', 'Whether the hose clogs.'],
       ['Change it over from dry to wet use.', 'Each step, without cuts.'],
       ['Empty it.', 'How heavy the full tank is and where the drain sits.'],
@@ -72,7 +73,7 @@ export const FAMILIES = [
   {
     key: 'handheld-vacuum', things: ['handheld vacuum'], match: /hand ?held vac|car vac|dustbuster/i,
     question: 'Is it strong enough for a car, or only for crumbs?',
-    titles: ['{Is} {the} strong enough for a car?', '{name}: crumbs, hair and battery', 'Can {the} clean a car seat?'],
+    titles: ['{Is} {the} strong enough for a car?', '{name}: crumbs, hair and battery', 'Can {the} clean a[ dirty] car seat?'],
     open: 'The nozzle going through crumbs on a car seat.',
     tests: [
       ['Put crumbs and some hair on a car seat and in the gap beside it. Vacuum both.', 'The seat and the gap before and after.'],
@@ -87,7 +88,7 @@ export const FAMILIES = [
   {
     key: 'vacuum', things: ['stick vacuum', 'upright vacuum', 'canister vacuum', 'cordless vacuum', 'vacuum'], match: /(stick|upright|canister|central|cordless) vac|electric broom/i, not: /clothes|steamer/i,
     question: 'Is it strong enough for carpet and pet hair?',
-    titles: ['{Is} {the} strong enough for carpet?', '{name}: carpet, hair and noise', 'Can {the} handle pet hair?'],
+    titles: ['{Is} {the} strong enough for carpet?', '{name}: carpet, hair[, edges] and stairs', 'Can {the} handle pet hair[ on a rug]?'],
     open: 'One slow pass through a line of oats on carpet.',
     tests: [
       ['Press a handful of oats and some hair into a rug. Make one slow pass, then a second.', 'The strip after each pass.'],
@@ -117,7 +118,7 @@ export const FAMILIES = [
   {
     key: 'garment-steamer', things: ['steam iron|steam professional iron', 'garment steamer|clothes steamer|steamer'], match: /(garment|clothes|clothing) steam|steamer for clothes|\bsteam (\w+ )?iron\b/i, not: /\bhats?\b/i,
     question: 'Does it really get a cotton shirt smooth?',
-    titles: ['Can {the} smooth a cotton shirt?', '{name}: wrinkles, drips and speed', '{Is} {the} faster than ironing?'],
+    titles: ['Can {the} smooth a[ wrinkled] cotton shirt?', '{name}: wrinkles, drips[, weight] and speed', '{Is} {the} faster than ironing[ a shirt]?'],
     open: 'One slow stroke down a badly wrinkled shirt.',
     tests: [
       ['Crumple a cotton shirt overnight, then do only the left half.', 'Both halves side by side.'],
@@ -132,7 +133,7 @@ export const FAMILIES = [
   {
     key: 'steam-cleaner', things: ['steam mop', 'steam cleaner'], match: /steam (mop|clean)|handheld steamers/i,
     question: 'Does steam alone shift grease and grout dirt?',
-    titles: ['Does {the} clean grout?', '{name}: grout, grease and drying', 'What can {the} clean?'],
+    titles: ['Does {the} clean grout[ by itself]?', '{name}: grout, grease[, floors] and drying', 'What can {the} clean[ in a kitchen]?'],
     open: 'The nozzle moving along a dirty grout line.',
     tests: [
       ['Clean one grout line slowly and leave the next one as it is.', 'Both lines side by side, in the same light.'],
@@ -147,10 +148,10 @@ export const FAMILIES = [
   {
     key: 'scrubber', things: ['scrubber'], match: /scrubber|scrub brush|cleaning tools|floor machine|rotary floor/i, not: /grill/i,
     question: 'Does it save you the scrubbing?',
-    titles: ['Does {the} beat scrubbing by hand?', '{name}: grout, tub and battery', '{Is} {the} strong enough for grout?'],
+    titles: ['Does {the} beat scrubbing by hand?', '{name}: grout, tub[, brush heads] and battery', '{Is} {the} strong enough for grout?'],
     open: 'The brush cleaning a stripe through a dirty tile or tub.',
     tests: [
-      ['Put the same cleaner on two patches. Scrub one with it and one by hand for 30 seconds each.', 'Both patches after a rinse.'],
+      ['Put the same cleaner on two patches of dirty grout or tile. Scrub one with it and one by hand for 30 seconds each.', 'Both patches after a rinse.'],
       ['Press down harder and harder.', 'Whether it keeps turning.'],
       ['Reach the far side of the tub or a high corner.', 'How long it is, and how heavy it feels at full length.'],
       EMPTY,
@@ -162,14 +163,14 @@ export const FAMILIES = [
   {
     key: 'pressure-washer', things: ['pressure washer'], match: /(pressure|power) washers?/i,
     question: 'Is it strong enough for a dirty driveway?',
-    titles: ['Can {the} clean a driveway?', '{name}: driveway, car and setup', 'How strong {is} {the}?'],
+    titles: ['Can {the} clean a[ dirty] driveway?', '{name}: driveway, car[, noise] and setup', 'How strong {is} {the}[ on concrete]?'],
     open: 'One clean stripe across a dirty driveway.',
     tests: [
       ['Wash a stripe across dirty concrete at a slow walking pace.', 'The line between clean and dirty.'],
       ['Mark out a square of three by three feet and clean it with a timer running.', 'The clock and the finished square.'],
       ['Wash a muddy wheel or car with the widest nozzle, from at least two feet away.', 'How much dirt comes off without touching it.'],
       ['Set it up from the box: hose, gun, soap and nozzles.', 'The minutes, and anything that isn’t in the box.'],
-      ['Stand 20 feet away and talk while it runs.', 'How well you can still be heard.'],
+      ['Stand 20 feet away and talk while it runs. Keep a battery model going until it stops.', 'How well you can still be heard, and the clock when the battery is empty.'],
       ['Roll or carry it across the yard and pack it away.', 'How it moves, and the space it needs.'],
     ],
     compare: 'Do the next stripe with a garden hose and a brush.',
@@ -178,9 +179,24 @@ export const FAMILIES = [
 
   // ---- bedroom and furniture ----
   {
+    key: 'heated-blanket', title: /\b(heated|heating|electric)\b[\w ]{0,20}\b(blankets?|throws?|mattress pads?|seat cushions?|chair pads?)\b/i, things: ['heated mattress pad', 'heated seat cushion', 'heated blanket|electric blanket|heated throw|heated throw blanket'], match: /electric (blankets|mattress pads)/i,
+    question: 'How fast does it get warm, and does it switch itself off?',
+    titles: ['How fast does {the} warm up?', '{name}: heat, controls and first wash', 'Does {the} get warm all over?'],
+    open: 'A hand sliding under it as the controller lights up.',
+    tests: [
+      ['Lay a kitchen thermometer on it and write down the number every five minutes for half an hour.', 'The thermometer and a clock.'],
+      ['Feel the middle, the edges and the corners after 20 minutes.', 'Say which spots stay cooler.'],
+      ['Go through the heat levels and the timer.', 'The controller, close up, and how bright it is in the dark.'],
+      ['Wait for it to switch itself off, if it can.', 'The clock when that happens.'],
+      ['Take off the controller and wash it, if the label allows that.', 'The connector, and how it looks after drying.'],
+    ],
+    compare: 'A normal blanket for the same half hour.',
+    care: 'Never fold, bunch up or pin it while it’s on, and never use it for babies, small children or pets. Don’t say that it helps with pain or sleep.',
+  },
+  {
     key: 'mattress', things: ['mattress topper', 'mattress pad', 'mattress'], match: /mattress(es)?( toppers?| pads?)?/i,
     question: 'How firm is it really, and does it smell?',
-    titles: ['How firm {is} {the} really?', '{name}: firmness, smell and edges', 'Does {the} sag at the edge?'],
+    titles: ['How firm {is} {the} really[ once you lie down]?', '{name}: firmness, smell[, motion] and edges', 'Does {the} sag at the edge[ when you sit]?'],
     open: 'The mattress unrolling and rising to its full height, sped up.',
     tests: [
       ['Film it from unrolling until it stops rising, without moving the camera.', 'A clock and a tape measure beside it.'],
@@ -196,8 +212,8 @@ export const FAMILIES = [
   {
     key: 'bed-frame', things: ['bunk bed', 'loft bed', 'daybed', 'adjustable bed frame', 'bed frame'], match: /bed frame|complete beds|headboard|(bunk|loft|adjustable) bed|daybed/i,
     question: 'Does it squeak, and can one person put it together?',
-    titles: ['Does {the} squeak?', '{name}: assembly, noise and storage', 'Can one person build {the}?'],
-    open: 'Someone dropping onto the finished bed.',
+    titles: ['Does {the} squeak[ when you move]?', '{name}: assembly, noise[, height] and storage', 'Can one person build {the}[ in an evening]?'],
+    open: 'Someone sitting down on the finished bed.',
     tests: [
       PARTS, BUILD,
       ['Sit down, roll over and rock it with the phone close to a joint.', 'The joint. Say whether you hear anything.'],
@@ -211,7 +227,7 @@ export const FAMILIES = [
   {
     key: 'pillow', things: ['reading pillow', 'back pillow', 'body pillow', 'pregnancy pillow|maternity pillow', 'wedge pillow', 'seat cushion', 'neck pillow', 'pillow'], match: /pillows?\b|seat cushion|cushions|bed rest|body positioner/i,
     question: 'Does it hold its shape once you lean on it?',
-    titles: ['Does {the} keep its shape?', '{name}: size, firmness and cover', '{Is} {the} firm enough?'],
+    titles: ['Does {the} keep its shape[ after an hour]?', '{name}: size, firmness[, shape] and cover', '{Is} {the} firm enough[ for daily use]?'],
     open: 'Someone leaning into it, filmed from the side.',
     tests: [
       ['Unpack it and let it rise.', 'How it looks after ten minutes and after a day.'],
@@ -224,9 +240,9 @@ export const FAMILIES = [
     care: 'Don’t say that it helps with pain, posture, snoring or sleep.',
   },
   {
-    key: 'bedding', things: ['sheet set|sheets set|sheets', 'pillowcase', 'weighted blanket', 'heated blanket', 'throw blanket|throw', 'bath towels|towels', 'comforter', 'duvet cover', 'blanket'], match: /sheet(s| & pillowcase)|pillowcases|blanket|throws|comforter|duvet|quilt|towels/i,
+    key: 'bedding', things: ['sheet set|sheets set|sheets', 'pillowcase', 'weighted blanket', 'throw blanket|throw', 'bath towels|towels', 'comforter', 'duvet cover', 'blanket'], match: /sheet(s| & pillowcase)|pillowcases|blanket|throws|comforter|duvet|quilt|towels/i,
     question: 'Is it still soft after a wash?',
-    titles: ['What does a wash do to {the}?', '{name}: feel, size and first wash', '{Is} {the} still soft after a wash?'],
+    titles: ['What does a[ first] wash do to {the}?', '{name}: feel, size[, thickness] and first wash', '{Is} {the} still soft after a[ first] wash?'],
     open: 'A hand moving slowly across the fabric, close up.',
     tests: [
       ['Measure it, wash and dry it as the label says, and measure it again.', 'Both measurements.'],
@@ -236,12 +252,12 @@ export const FAMILIES = [
       ['Hold it up to a window.', 'How thick it is and whether the stitching is even.'],
     ],
     compare: 'The one you use now, side by side.',
-    care: 'Don’t say that it improves sleep or calms people. Weighted and heated blankets aren’t for small children.',
+    care: 'Don’t say that it improves sleep or calms people. Weighted blankets aren’t for small children.',
   },
   {
     key: 'office-chair', things: ['gaming chair|video game chair', 'desk chair', 'office chair|office desk chair'], match: /(desk|office|gam(e|ing)|executive|managerial|task|computer) chairs?/i,
     question: 'Is it still comfortable after a few hours?',
-    titles: ['{Is} {the} good for a full workday?', '{name}: assembly, comfort and size', 'Who does {the} fit?'],
+    titles: ['{Is} {the} good for a full workday[ at a desk]?', '{name}: assembly, comfort[, recline] and size', 'Who does {the} fit[, short or tall]?'],
     open: 'Someone sitting down, leaning back and letting go.',
     tests: [
       BUILD,
@@ -272,7 +288,7 @@ export const FAMILIES = [
   {
     key: 'vanity', things: ['jewelry cabinet|jewelry armoire', 'jewelry organizer', 'vanity'], match: /vanit(y|ies)|makeup mirror|jewelry (armoire|cabinet)/i,
     question: 'Is the light bright enough, and how much fits inside?',
-    titles: ['How much fits in {the}?', '{name}: lights, storage, assembly', 'How bright {is} {the}?'],
+    titles: ['How much[ everyday stuff] fits in {the}?', '{name}: lights, storage[, wobble], assembly', 'How bright {is} {the}[ in a dark room]?'],
     open: 'The mirror lights coming on in a dark room.',
     tests: [
       ['Go through every light setting, first in the dark and then in daylight.', 'A face in the mirror at each setting.'],
@@ -285,9 +301,9 @@ export const FAMILIES = [
     care: 'Show how it’s fixed to the wall, because tall furniture can tip over. A child may only be in the video together with an adult.',
   },
   {
-    key: 'desk', things: ['standing desk', 'desk'], match: /\bdesks?\b(?! chair| lamp| mat| organi| fan)/i,
+    key: 'desk', things: ['L-shaped desk|L shaped desk', 'standing desk', 'desk'], match: /\bdesks?\b(?! chair| lamp| mat| organi| fan)/i,
     question: 'Does it wobble when you type?',
-    titles: ['Does {the} wobble when you type?', '{name}: assembly, wobble and space', 'How much fits on {the}?'],
+    titles: ['Does {the} wobble when you type[ on it]?', '{name}: assembly, wobble[, legroom] and space', 'How much fits on {the}[ beside a screen]?'],
     open: 'A coin standing on its edge while someone types.',
     tests: [
       ['Stand a coin on its edge and type hard. On a standing desk, do it again at full height.', 'Whether it falls over.'],
@@ -303,7 +319,7 @@ export const FAMILIES = [
   {
     key: 'safe', title: /fireproof[\w ]* (document )?(box|bag|safe)|safe box/i, things: ['gun safe', 'lock box', 'document box|safe document box', 'safe'], match: /\bsafes\b|lock box|(gun|home|fireproof|waterproof|biometric|security|floor|shelf)[\w ,-]{0,16} safe\b/i,
     question: 'What fits inside, and how fast does it open?',
-    titles: ['What fits inside {the}?', '{name}: size, lock and mounting', 'How fast does {the} open?'],
+    titles: ['What[ everyday stuff] fits inside {the}?', '{name}: size, lock[, spare key] and mounting', 'How fast does {the} open[ in daily use]?'],
     open: 'The door swinging open to an empty inside.',
     tests: [
       ['Put in a letter-size folder, a laptop and a shoebox.', 'What fits and what doesn’t.'],
@@ -316,9 +332,9 @@ export const FAMILIES = [
     care: 'Never show your code, your valuables or where it stands. Leave guns and ammunition out of the picture. Only repeat a fire or theft rating that is printed on it.',
   },
   {
-    key: 'outdoor-storage', things: ['deck box'], match: /deck box|outdoor storage box/i,
+    key: 'outdoor-storage', title: /outdoor storage cabinet|horizontal (storage )?shed/i, things: ['outdoor storage cabinet', 'storage shed', 'deck box'], match: /deck box|outdoor storage box/i,
     question: 'Does it keep things dry?',
-    titles: ['Does {the} keep things dry?', '{name}: rain, size and assembly', 'How much fits in {the}?'],
+    titles: ['Does {the} keep things dry[ in the rain]?', '{name}: rain, size[, hinges] and assembly', 'How much[ garden gear] fits in {the}?'],
     open: 'A garden hose spraying the closed lid.',
     tests: [
       ['Lay dry newspaper inside, close it and spray it with a hose for five minutes.', 'The paper afterward.'],
@@ -332,9 +348,9 @@ export const FAMILIES = [
   },
   {
     key: 'outdoor-seat', title: /zero gravity|(cane|stick) chair/i, things: ['camping chair', 'zero gravity chair', 'cane chair|walking stick chair', 'egg chair', 'hammock', 'rocking chair', 'patio furniture set|patio set|patio dining set', 'storage bench', 'patio loveseat', 'lounge chair', 'patio chair'],
-    match: /patio (furniture|seating|set|dining|chair|sofa)|camping (furniture|chair)|(lounge|adirondack|rocking|egg|hammock) chairs?|recliners|conversation set|hammock|zero gravity|camp chair/i, not: /indoor|living room|umbrella/i,
+    match: /patio (furniture|seating|set|dining|chair|sofa)|camping (furniture|chair)|(lounge|adirondack|rocking|egg|hammock) chairs?|recliners|conversation set|hammock|zero gravity|camp chair/i, not: /indoor|living room|umbrella|massage/i,
     question: 'Is it comfortable, and what does rain do to it?',
-    titles: ['How sturdy {is} {the}?', '{name}: comfort, size and weather', 'What does rain do to {the}?'],
+    titles: ['How sturdy {is} {the}[ outdoors]?', '{name}: comfort, size and weather', 'What does[ a bit of] rain do to {the}?'],
     open: 'Someone dropping into it outdoors and leaning back.',
     tests: [
       ['Sit down, lean back and shift your weight.', 'Whether it tips, bends or creaks.'],
@@ -350,7 +366,7 @@ export const FAMILIES = [
   {
     key: 'umbrella', things: ['cantilever umbrella', 'pool umbrella', 'beach umbrella', 'patio umbrella'], match: /umbrellas?\b/i, not: /heater|stroller|stand only|base only/i,
     question: 'How much shade does it give, and does it stay put in a breeze?',
-    titles: ['How much shade does {the} give?', '{name}: shade, wind and setup', 'How sturdy {is} {the}?'],
+    titles: ['How much shade does {the} give?', '{name}: shade, wind[, rain] and setup', 'How sturdy {is} {the}[ in a breeze]?'],
     open: 'The umbrella opening over a table, seen from the front.',
     tests: [
       ['Put it up with a timer running.', 'The minutes, and what holds it down.'],
@@ -363,9 +379,9 @@ export const FAMILIES = [
     care: 'Weigh it down as the manual says, and close it when it gets windy.',
   },
   {
-    key: 'seating', things: ['sectional sofa', 'sectional couch', 'sofa bed', 'futon', 'sofa', 'couch', 'storage ottoman|ottoman with storage', 'ottoman', 'chaise lounge', 'dining chairs', 'accent chair', 'bean bag chair', 'vanity chair', 'chair'], match: /sofas?\b(?! (& console )?tables?)|couch|sectional|futon|chaise|\bottomans?\b|(accent|dining|kitchen|living)[\w ]* chairs?|furniture: chairs|loveseat|bean bag/i,
+    key: 'seating', things: ['sectional sofa', 'sectional couch', 'sofa bed', 'futon', 'sofa', 'couch', 'storage ottoman|ottoman with storage', 'ottoman', 'chaise lounge', 'dining chairs', 'accent chair', 'bean bag chair', 'vanity chair', 'massage chair', 'chair'], match: /massage chairs?\b|sofas?\b(?! (& console )?tables?)|couch|sectional|futon|chaise|\bottomans?\b|(accent|dining|kitchen|living)[\w ]* chairs?|furniture: chairs|loveseat|bean bag/i,
     question: 'Is it comfortable, and is it smaller than it looks?',
-    titles: ['How big {is} {the} really?', '{name}: comfort, size and fabric', 'How sturdy {is} {the}?'],
+    titles: ['How big {is} {the} really[ in a room]?', '{name}: comfort, size[, stains] and fabric', 'How sturdy {is} {the}[ in everyday use]?'],
     open: 'Someone sitting down on it, so that the size is clear at once.',
     tests: [
       ['Measure the height and depth of the seat with someone beside it.', 'The tape measure, and that person’s height in a caption.'],
@@ -378,10 +394,25 @@ export const FAMILIES = [
     care: 'Only repeat a weight limit that is printed in the manual.',
   },
   {
+    key: 'shower-caddy', title: /shower (caddy|caddies|shelf|shelves|organizer|rack)/i, things: ['shower caddy|corner shower caddy', 'shower shelves', 'shower shelf', 'shower organizer'], match: /shower (caddy|caddies|shelf|shelves|organizer|rack)/i,
+    question: 'Does it stay up when it’s full of bottles?',
+    titles: ['Does {the} stay up with full bottles?', '{name}: setup, bottles[, wobble] and rust', 'How many bottles fit on {the}?'],
+    open: 'The last full bottle going on, and nothing moving.',
+    tests: [
+      ['Put it up with a timer running.', 'The minutes, the tools and the hardest step.'],
+      ['Load it with full bottles and count them.', 'The number, and what they weigh together.'],
+      ['Mark its height on the wall with tape and leave it full overnight.', 'Whether it slipped.'],
+      ['Take a bottle out and put it back with wet hands.', 'Whether it wobbles.'],
+      ['Look again after a week of showers.', 'Any rust, and whether water stays on the shelves.'],
+    ],
+    compare: 'The bottles on the edge of the tub, as they stood before.',
+    care: 'Nobody is in the shower while you film. Stay within the weight limit in the manual.',
+  },
+  {
     key: 'tidy', things: ['shoe rack', 'shoe storage boxes', 'drying rack', 'clothes rack', 'garment rack', 'wardrobe closet', 'closet organizer', 'storage rack', 'storage shelves|shelving units', 'toy organizer', 'storage bin', 'organizer'],
     match: /garment rack|closet|(clothes|shoe|storage|dry(ing)?) racks?|shoe box|organizer|(toy|supplies) storage|system attachments|garage storage|hooks|storage bins/i, not: /thermostat/i,
     question: 'How much does it really hold before it bends?',
-    titles: ['How much does {the} hold?', '{name}: assembly, space and sag', 'Can {the} fix a messy corner?'],
+    titles: ['How much does {the} hold[ before bending]?', '{name}: assembly, space[, wobble] and sag', 'Can {the} fix a[ very] messy corner?'],
     open: 'The mess, then the same spot tidied.',
     tests: [
       ['Film the messy spot first, and again from the same place when you’re done.', 'Both pictures from the same angle.'],
@@ -394,16 +425,16 @@ export const FAMILIES = [
     care: 'Stay within the weight limit in the manual, and fix tall pieces to the wall.',
   },
   {
-    key: 'furniture', things: ['TV stand', 'nightstand', 'bookcase', 'bookshelf', 'coffee table', 'dining table set', 'dining table', 'console table', 'dresser', 'armoire', 'wardrobe', 'kitchen pantry', 'pantry cabinet', 'baker’s rack|baker s rack', 'storage cabinet', 'display cabinet', 'storage drawers', 'storage locker', 'tool chest', 'workbench|work bench', 'sewing table', 'shelving unit|garage shelving|shelving', 'cabinet'],
-    match: /(?<!under )cabinets?\b(?! light)|nightstand|bookcase|bookshelf|shelves|shelving|television stand|tv stand|entertainment center|(coffee|dining|end|console) tables?|furniture: tables|table & chair|pantries|armoire|dresser|wardrobe|baker.s rack|drawer unit|over-the-toilet|lockers|workbench/i, not: /speakers?\b/i,
+    key: 'furniture', things: ['TV stand', 'nightstand', 'bookcase', 'bookshelf', 'coffee table', 'dining table set', 'dining table', 'console table', 'dresser', 'armoire', 'wardrobe', 'kitchen pantry', 'pantry cabinet', 'baker’s rack|baker s rack', 'storage cabinet', 'display cabinet', 'storage drawers', 'storage locker', 'tool chest', 'workbench|work bench', 'sewing table', 'shelving unit|garage shelving|shelving', 'kitchen island', 'cabinet'],
+    match: /cabinets?\b(?! light)|nightstand|bookcase|bookshelf|shelves|shelving|television stand|tv stand|entertainment center|(coffee|dining|end|console) tables?|furniture: tables|table & chair|pantries|armoire|dresser|wardrobe|baker.s rack|drawer unit|over-the-toilet|lockers|workbench|(kitchen|storage) islands?/i, not: /speakers?\b|under.?cabinet/i,
     question: 'Is it sturdy once it’s full, and how hard is it to build?',
-    titles: ['How sturdy {is} {the} when full?', '{name}: assembly, size and wobble', 'How long does {the} take to build?'],
+    titles: ['How sturdy {is} {the} when[ completely] full?', '{name}: assembly, size[, finish] and wobble', 'How long does {the} take to build?'],
     open: 'The finished piece, full, with someone beside it for scale.',
     tests: [
       PARTS, BUILD,
       ['Load the longest shelf or the top with books.', 'A ruler underneath, before and after.'],
       ['Push lightly against a top corner.', 'How much it moves, before and after it’s fixed to the wall.'],
-      ['Open every door and drawer.', 'Whether they line up and close.'],
+      ['Measure it, then open every door and drawer.', 'The tape measure, and whether everything lines up and closes.'],
       RING,
     ],
     compare: 'The piece it replaces, or the empty spot before.',
@@ -412,7 +443,7 @@ export const FAMILIES = [
   {
     key: 'trash-can', things: ['trash can'], match: /trash|garbage|recycling bins/i,
     question: 'Does the lid open every time, and does the bag stay put?',
-    titles: ['Does {the} open every time?', '{name}: lid, bag and fingerprints', 'How much fits in {the}?'],
+    titles: ['Does {the} open every[ single] time?', '{name}: lid, bag[, noise] and fingerprints', 'How much[ kitchen trash] fits in {the}?'],
     open: 'A hand with kitchen scraps coming close and the lid opening.',
     tests: [
       ['Come close or press the pedal ten times with full hands.', 'How often it opens, and how fast.'],
@@ -427,7 +458,7 @@ export const FAMILIES = [
   {
     key: 'composter', things: ['compost bin', 'composter'], match: /compost/i, not: /trash can/i,
     question: 'What comes out, and does it smell?',
-    titles: ['What comes out of {the}?', '{name}: noise, smell and results', '{Is} {the} worth the space?'],
+    titles: ['What comes out of {the}[ in the end]?', '{name}: noise, smell[, size] and results', '{Is} {the} worth the space[ it takes up]?'],
     open: 'Kitchen scraps going in, then what came out.',
     tests: [
       ['Put in one day of kitchen scraps. Film them going in and coming out.', 'Both in the same bowl.'],
@@ -443,7 +474,7 @@ export const FAMILIES = [
   {
     key: 'dehumidifier', things: ['dehumidifier'], match: /dehumidif/i,
     question: 'How much water does it really pull out of the air?',
-    titles: ['How much water does {the} collect?', '{name}: 24 hours in a damp room', 'How loud {is} {the}?'],
+    titles: ['How much water does {the} collect?', '{name}: 24 hours in a[ very] damp room', 'How loud {is} {the}[ in a quiet room]?'],
     open: 'The full tank being poured into a measuring jug.',
     tests: [
       ['Run it for 24 hours with the door closed, then pour the tank into a measuring jug.', 'The number of cups or pints.'],
@@ -458,7 +489,7 @@ export const FAMILIES = [
   {
     key: 'humidifier', things: ['humidifier'], match: /humidif/i,
     question: 'Does it leave things damp, and how often do you fill it?',
-    titles: ['Does {the} leave things damp?', '{name}: mist, noise and cleaning', 'How long does {the} run on one tank?'],
+    titles: ['Does {the} leave[ nearby] things damp?', '{name}: mist, noise[, refills] and cleaning', 'How long does {the} run on one tank?'],
     open: 'The mist rising in front of a dark background.',
     tests: [
       ['Lay a sheet of dark paper beside it for an hour.', 'Whether it’s damp or has white dust on it.'],
@@ -473,7 +504,7 @@ export const FAMILIES = [
   {
     key: 'air-purifier', things: ['air purifier'], match: /air purif/i,
     question: 'How can you tell that it does anything?',
-    titles: ['Does {the} react to cooking?', '{name}: noise, sensor and filter', '{Is} {the} quiet enough for a bedroom?'],
+    titles: ['Does {the} react to cooking[ smells]?', '{name}: noise, sensor[, lights] and filter', '{Is} {the} quiet enough for a bedroom?'],
     open: 'The sensor light changing color while an onion is frying.',
     tests: [
       ['Fry an onion nearby.', 'The sensor light or number before, during and after, with a clock.'],
@@ -488,12 +519,12 @@ export const FAMILIES = [
   {
     key: 'ceiling-fan', things: ['ceiling fan'], match: /ceiling fan|fandelier/i,
     question: 'Is it quiet, and how bright is the light?',
-    titles: ['How quiet {is} {the}?', '{name}: light, wind and wobble', 'How bright {is} {the}?'],
+    titles: ['How quiet {is} {the}[ in a bedroom]?', '{name}: light, wind[, remote] and wobble', 'How bright {is} {the}[ after dark]?'],
     open: 'The fan speeding up with the light on.',
     tests: [
       ['Hold a strip of tissue paper on a broom handle under it and go through the speeds.', 'How far the paper moves.'],
       ['Film the light at its brightest and dimmest after dark.', 'The same corner of the room both times.'],
-      ['Film it from the side on high.', 'Whether it wobbles.'],
+      ['Film it from the side on high, then stand under it and listen.', 'Whether it wobbles. Say what you hear.'],
       ['Use the remote or the app from the bed or couch.', 'How fast it reacts.'],
       PARTS,
     ],
@@ -503,7 +534,7 @@ export const FAMILIES = [
   {
     key: 'air-conditioner', things: ['mini split', 'portable air conditioner', 'window air conditioner', 'air conditioner'], match: /air condition(er|ing unit)|mini split/i, not: /soft start/i,
     question: 'How fast does it cool a real room, and how loud is it?',
-    titles: ['How fast does {the} cool a room?', '{name}: cooling, noise and setup', 'Can you sleep next to {the}?'],
+    titles: ['How fast does {the} cool a room?', '{name}: cooling, noise[, water] and setup', 'Can you sleep next to {the}[ while it runs]?'],
     open: 'A room thermometer dropping, sped up.',
     tests: [
       ['Put a room thermometer six feet away and note it every ten minutes for an hour.', 'The thermometer and a clock.'],
@@ -518,7 +549,7 @@ export const FAMILIES = [
   {
     key: 'gas-fire-pit', title: /fire ?pits?\b.*(propane|\bbtu|\bgas\b)|(propane|\bgas\b).*fire ?(pit|table)/i, things: ['fire pit table', 'fire pit'], match: /fire tables/i,
     question: 'How far away can you feel it, and how long does a tank last?',
-    titles: ['How far can you feel {the}?', '{name}: heat, gas and setup', 'How long does {the} run?'],
+    titles: ['How far[ away] can you feel {the}?', '{name}: heat, gas[, cooldown] and setup', 'How long does {the} run[ on one tank]?'],
     open: 'The flame starting, with people sitting down around it.',
     tests: [
       ['Sit two, four and six feet away for five minutes each.', 'Say where you still feel the heat.'],
@@ -533,7 +564,7 @@ export const FAMILIES = [
   {
     key: 'fire-pit', things: ['fire pit'], match: /fire ?pits?\b|smokeless/i,
     question: 'How much does it smoke, and how far does the heat reach?',
-    titles: ['How much does {the} smoke?', '{name}: smoke, heat and ash', 'How far can you feel {the}?'],
+    titles: ['How much does {the} smoke[ once it’s hot]?', '{name}: smoke, heat[, burn time] and ash', 'How far[ away] can you[ still] feel {the}?'],
     open: 'The flames at dusk, with people sitting around them.',
     tests: [
       ['Light it and film the first 15 minutes from one spot.', 'When the smoke stops, if it does.'],
@@ -548,7 +579,7 @@ export const FAMILIES = [
   {
     key: 'towel-warmer', things: ['towel warmer'], match: /towel (warmer|heater)/i,
     question: 'Is a towel still warm after the shower?',
-    titles: ['How warm does {the} get towels?', '{name}: heat, time and size', 'How many towels fit in {the}?'],
+    titles: ['How warm does {the} get towels?', '{name}: heat, time[, capacity] and size', 'How many towels fit in {the}?'],
     open: 'A towel coming out, held against a cheek.',
     tests: [
       ['Put in one bath towel for ten minutes, then for twenty.', 'A kitchen thermometer in the fold, or say what it feels like.'],
@@ -563,23 +594,23 @@ export const FAMILIES = [
   {
     key: 'patio-heater', things: ['patio heater|heater for patio', 'greenhouse heater', 'propane heater', 'outdoor heater'], match: /patio heaters?|(outdoor|propane|greenhouse|garage)[\w ]* heaters?/i, not: /pool/i,
     question: 'How far away can you still feel it?',
-    titles: ['How far can you feel {the}?', '{name}: heat, fuel and setup', 'How long does {the} run?'],
+    titles: ['How far[ away] can you feel {the}?', '{name}: heat, fuel[, reach] and setup', 'How long does {the} run[ without a break]?'],
     open: 'Someone in a jacket stepping close and taking it off.',
     tests: [
       ['Sit three, five and eight feet away for five minutes each.', 'Say where you still feel the heat.'],
       ['Put a thermometer five feet away and note it every five minutes.', 'The thermometer and a clock.'],
       ['Put it together with a timer running.', 'The minutes, and what isn’t in the box.'],
       ['Note when you start, and when the tank is empty or the outlet is switched off.', 'The hours, and the setting you used.'],
-      ['Tip it slightly.', 'Whether it switches itself off.'],
+      ['Look up what it does if it falls over.', 'The switch for that, if there is one, and the page in the manual.'],
       ['Move it to another spot.', 'How one person can do it once it has cooled down.'],
     ],
     compare: 'A blanket and a jacket on the same evening.',
-    care: 'Use gas models outdoors only, on level ground, three feet from anything that burns, and never in a tent or garage. Never leave it alone.',
+    care: 'Use gas models outdoors only, on level ground, three feet from anything that burns, and never in a tent or garage. Never leave it alone, and never tip or move it while it’s lit or hot.',
   },
   {
     key: 'heater', things: ['electric fireplace', 'space heater', 'heater'], match: /heaters?\b|fireplace/i, not: /water heater|pool|towel|exhaust/i,
     question: 'Does it warm the whole room or only your feet?',
-    titles: ['Does {the} warm a whole room?', '{name}: warmth, noise and controls', 'How fast does {the} heat up?'],
+    titles: ['Does {the} warm a whole room[ in an hour]?', '{name}: warmth, noise[, cord] and controls', 'How fast does {the} heat up[ a room]?'],
     open: 'A room thermometer climbing, sped up.',
     tests: [
       ['Put a thermometer six feet away and note it every ten minutes for an hour.', 'The thermometer and a clock.'],
@@ -594,11 +625,11 @@ export const FAMILIES = [
   {
     key: 'neck-fan', title: /neck fan/i, things: ['neck fan'], match: /neck fan/i,
     question: 'How long does it last, and does it catch hair?',
-    titles: ['Does {the} catch long hair?', '{name}: battery, noise and fit', 'How long does {the} last?'],
+    titles: ['Does {the} catch long hair[ or collars]?', '{name}: battery, noise[, weight] and fit', 'How long does {the} last[ on one charge]?'],
     open: 'Hair moving in the wind, close up.',
     tests: [
       ['Run it on its strongest setting until it stops, then on the lowest.', 'The clock at both ends.'],
-      ['Wear it with your hair down and with a collar.', 'Whether anything gets caught.'],
+      ['Hold a piece of yarn near each opening while it runs.', 'Whether it gets pulled in.'],
       TALK,
       ['Walk fast, bend down and look over your shoulder.', 'Whether it slips.'],
       WEIGH,
@@ -610,7 +641,7 @@ export const FAMILIES = [
   {
     key: 'fan', things: ['tower fan', 'pedestal fan', 'fan'], match: /\bfans?\b/i, not: /exhaust|hood|sports fan|bed ?jet|fan for beds?\b/i,
     question: 'How far away can you feel it, and how loud is it?',
-    titles: ['How far can you feel {the}?', '{name}: wind, noise and cleaning', '{Is} {the} quiet enough for a bedroom?'],
+    titles: ['How far[ away] can you[ still] feel {the}?', '{name}: wind, noise[, swing, weight] and cleaning', '{Is} {the} quiet enough for a[ small] bedroom?'],
     open: 'Strips of tissue paper flying straight out in front of it.',
     tests: [
       ['Tape strips of tissue paper to a broom handle and hold it 3, 6 and 10 feet away.', 'How much they move at each distance.'],
@@ -621,14 +652,14 @@ export const FAMILIES = [
       WEIGH,
     ],
     compare: 'The fan you have now, at the same distance.',
-    care: 'Unplug it before you open it. A fan moves air and doesn’t cool a room, so don’t say that it does.',
+    care: 'Unplug it before you open it. If it also heats, keep it three feet from anything that burns. A fan moves air and doesn’t cool a room, so don’t say that it does.',
   },
 
   // ---- pets ----
   {
     key: 'plain-litter-box', things: ['litter box enclosure', 'litter box'], match: /litter box(es)?\b/i, not: /automatic|self[- ]cleaning|smart|robot|app control|dog/i,
     question: 'Does it keep the litter in, and is it easy to clean?',
-    titles: ['Does {the} keep litter off the floor?', '{name}: size, litter and cleaning', 'Will a cat use {the}?'],
+    titles: ['Does {the} keep litter off the floor?', '{name}: size, litter[, corners] and cleaning', 'Will a cat use {the}[ right away]?'],
     open: 'A cat walking in, or a hand pouring in fresh litter.',
     tests: [
       ['Lay a dark towel in front of it for a day.', 'How much litter ends up on it.'],
@@ -643,11 +674,11 @@ export const FAMILIES = [
   {
     key: 'litter-box', things: ['litter box enclosure', 'litter box'], match: /litter box(es)?\b/i, not: /grass|\bdogs?\b/i,
     question: 'Will a cat use it, and what do you still have to clean?',
-    titles: ['Will a cat use {the}?', '{name}: noise, cleaning and size', 'What does {the} leave you to do?'],
+    titles: ['Will a cat use {the}[ right away]?', '{name}: noise, cleaning[, clumps] and size', 'What does {the} leave you to do?'],
     open: 'One full cleaning cycle, sped up.',
     tests: [
       ['Pour a quarter cup of water into fresh litter, wait ten minutes and start a cycle.', 'Whether the clump sticks, breaks or drops into the drawer.'],
-      ['Hold a stuffed toy in the opening while it runs.', 'What the machine does.'],
+      ['Put a stuffed toy in the opening, step back and start a cycle.', 'What the machine does.'],
       TALK,
       ['Empty the drawer and take it apart for a wash.', 'Every part, and the minutes.'],
       ['Stand it beside the old box for a few days.', 'Which one your cat picks.'],
@@ -659,7 +690,7 @@ export const FAMILIES = [
   {
     key: 'pet-fountain', things: ['cat water fountain|cat fountain', 'dog water fountain|dog fountain', 'pet water fountain|pet fountain'], match: /(cat|dog|pet)[\w ]* fountains?/i,
     question: 'Is it quiet, and how often does it need cleaning?',
-    titles: ['How quiet {is} {the}?', '{name}: noise, refills and cleaning', 'Will a pet drink from {the}?'],
+    titles: ['How quiet {is} {the}[ at night]?', '{name}: noise, refills and cleaning', 'Will a pet drink from {the}?'],
     open: 'A pet taking its first drink.',
     tests: [
       ['Put it in a quiet room and listen from the next one.', 'Say what you hear.'],
@@ -674,7 +705,7 @@ export const FAMILIES = [
   {
     key: 'bird-feeder', things: ['hummingbird feeder', 'bird feeder', 'birdhouse'], match: /bird/i,
     question: 'How good are the pictures, and do birds really come?',
-    titles: ['How good are clips from {the}?', '{name}: clips, app and squirrels', 'How soon do birds find {the}?'],
+    titles: ['How good are clips from {the}?', '{name}: clips, app[, battery] and squirrels', 'How soon do[ wild] birds find {the}?'],
     open: 'A clip of a bird that it recorded.',
     tests: [
       ['Hang it up and write down when the first bird comes.', 'The date on day one and the first visitor.'],
@@ -688,9 +719,9 @@ export const FAMILIES = [
     care: 'Point the camera away from the neighbors’ windows, and have someone hold the ladder if you need one.',
   },
   {
-    key: 'pet-feeder', things: ['automatic cat feeder', 'cat feeder', 'dog feeder', 'automatic feeder|automatic cat & dog feeder', 'pet feeder'], match: /feeders?\b/i, not: /\bbirds?\b/i,
+    key: 'pet-feeder', things: ['automatic cat feeder', 'cat feeder', 'dog feeder', 'automatic feeder|automatic cat & dog feeder', 'pet feeder'], match: /feeders?\b/i, not: /birds?\b/i,
     question: 'Does it serve the same amount every time?',
-    titles: ['Does {the} measure right?', '{name}: portions, app and cleaning', 'Does {the} work in a power outage?'],
+    titles: ['Does {the} measure right[ every time]?', '{name}: portions, app and cleaning', 'Does {the} work in a power outage?'],
     open: 'Food dropping into the bowl and a pet arriving.',
     tests: [
       ['Let it serve five portions onto a kitchen scale.', 'The weight of each one.'],
@@ -718,12 +749,27 @@ export const FAMILIES = [
     care: 'Show tone and vibration only. Never film an animal getting a shock: Amazon rejects videos that promote violence against animals.',
   },
   {
+    key: 'bark-collar', things: ['bark collar'], match: /bark(ing)? (control )?collars?|anti[- ]?bark/i,
+    question: 'Does it react only to your own dog?',
+    titles: ['Does {the} react to other dogs?', '{name}: fit, settings[, false alarms] and battery', 'How hard {is} {the} to set up and fit?'],
+    open: 'The collar on a table, lighting up as a recorded bark plays beside it.',
+    tests: [
+      ['Leave it on a table. Play a recording of a bark beside it, then across the room.', 'Whether it reacts each time.'],
+      ['Shake it, tap it and talk loudly beside it.', 'Whether it goes off by mistake.'],
+      ['Switch it to tone or vibration only.', 'Each step, close up.'],
+      ['Put it on your dog, switched off.', 'Two fingers under the strap, and how it’s adjusted.'],
+      ['Charge it and look again after three days.', 'The battery level both times.'],
+    ],
+    compare: 'A walk or a chew toy at the time your dog barks most.',
+    care: 'Show tone and vibration only. Never film an animal getting a shock: Amazon rejects videos that promote violence against animals.',
+  },
+  {
     key: 'pet-grooming', things: ['dog clippers', 'pet clipper', 'grooming vacuum', 'grooming kit'], match: /electric clippers|clipper kits|(dog|pet|cat) (hair )?(clipper|groom)|grooming (kit|vacuum)/i, not: /beard|\bmen\b/i,
     question: 'Is it quiet enough for a nervous dog?',
-    titles: ['{Is} {the} quiet enough for dogs?', '{name}: noise, coat and cleanup', 'Can {the} handle a thick coat?'],
+    titles: ['{Is} {the} quiet enough for dogs?', '{name}: noise, coat[, guards] and cleanup', 'Can {the} handle a thick coat?'],
     open: 'The first strip of loose fur coming off.',
     tests: [
-      ['Switch it on across the room, then a little closer each time.', 'How your dog reacts.'],
+      ['Switch it on across the room, then a little closer each time.', 'How your dog reacts, and how loud it is beside you.'],
       ['Do one small patch and stop.', 'The patch before and after.'],
       ['Lay out every guard and brush.', 'What each one is for, according to the manual.'],
       ['Run it for ten minutes, switch it off and feel the blade.', 'Say how warm it is.'],
@@ -736,7 +782,7 @@ export const FAMILIES = [
     key: 'pet-gear', things: ['cat tree', 'cat house', 'cat playpen', 'dog ramp', 'dog stairs|pet stairs|dog steps', 'dog stroller', 'pet stroller', 'dog playpen', 'dog crate', 'dog bed', 'dog house', 'seat extender', 'seat cover', 'dog car seat', 'pet bed'],
     match: /cat (trees?|houses?|playpens?)|(dog|pet) (beds?|ramps?|stairs|steps|houses?|playpens?|strollers?|crates?|gates?|car seat)|seat covers?|playpens|(basic|style) crates|vehicle ramps/i,
     question: 'Is it sturdy, and will a pet really use it?',
-    titles: ['Will a pet really use {the}?', '{name}: size, setup and cleaning', 'How sturdy {is} {the}?'],
+    titles: ['Will a pet really use {the}[ at home]?', '{name}: size, setup[, wobble] and cleaning', 'How sturdy {is} {the}[ for daily use]?'],
     open: 'Your pet using it, with the whole thing in the picture.',
     tests: [
       ['Put it together or unfold it with a timer running.', 'The minutes, and what you need for it.'],
@@ -753,7 +799,7 @@ export const FAMILIES = [
   {
     key: 'bidet', things: ['bidet attachment', 'bidet seat', 'toilet seat', 'bidet'], match: /bidet|toilet seat/i,
     question: 'Does it fit my toilet, and is it hard to install?',
-    titles: ['How hard {is} {the} to install?', '{name}: install, spray and controls', 'Will {the} fit your toilet?'],
+    titles: ['How hard {is} {the} to install[ yourself]?', '{name}: install, spray[, toilet fit] and controls', 'Will {the} fit your toilet[, round or long]?'],
     open: 'The nozzle sliding out and spraying against a clear plastic lid.',
     tests: [
       ['Measure your toilet the way the manual shows.', 'The tape measure at each spot.'],
@@ -784,7 +830,7 @@ export const FAMILIES = [
     key: 'trimmer', things: ['beard trimmer', 'hair clippers|hair clipper', 'body groomer|body hair trimmer', 'foil shaver|face shaver', 'electric shaver', 'hair trimmer|beard & hair trimmer', 'trimmer'],
     match: /hair clippers?|(beard|mustache|body hair|nose hair|hair) trimmers?|(foil|electric|rotary|face) shavers?|body groomer|shavers?\b/i, not: /\b(dogs?|pets?|cats?|animal)\b|fabric shaver|lint/i,
     question: 'Does it pull, and how clean is the line?',
-    titles: ['Does {the} pull or nick?', '{name}: cut, battery and cleaning', 'How close does {the} cut?'],
+    titles: ['Does {the} pull or nick[ the skin]?', '{name}: cut, noise[, heat] and cleaning', 'How close does {the} cut[ in one pass]?'],
     open: 'One clean stroke through a beard or along a neckline, close up.',
     tests: [
       ['Do one side of the face or neck first.', 'Both sides in the same light.'],
@@ -801,7 +847,7 @@ export const FAMILIES = [
     key: 'hair-tool', things: ['multi-styler', 'air styler|airflow styler', 'blow dryer brush', 'hair dryer brush', 'hair dryer|blow dryer', 'hair straightener', 'air straightener', 'straightener', 'flat iron', 'thermal brush', 'styling brush', 'curling iron', 'curling wand', 'hair curler', 'hair waver', 'hair crimper', 'hair styler'],
     match: /hair dry|blow dry|multi-?styler|hot-?air brush|straightener|curling|crimper|waver|flat iron|styling tool|hair styl|air(flow)? styler/i,
     question: 'How long does it take, and does the style hold?',
-    titles: ['How long does {the} take?', '{name}: time, noise and hold', 'Does the style from {the} hold?'],
+    titles: ['How long does {the} take[ on a full head]?', '{name}: time, noise[, weight] and[ all-day] hold', 'Does the style from {the} hold[ all day]?'],
     open: 'One side of the head done, the other side not.',
     tests: [
       ['Show your hair before you start.', 'Its length and texture, without products.'],
@@ -817,7 +863,7 @@ export const FAMILIES = [
   {
     key: 'light-device', things: ['LED face mask|LED skincare face mask|light therapy mask|light therapy face mask', 'red light therapy panel', 'beauty device|skincare ritual tool', 'facial device'], match: /anti-aging|light therapy|led (face )?mask|galvanic|\bfacial|microcurrent|red light/i,
     question: 'What is it like to use, and how long does it take?',
-    titles: ['What {is} {the} like to use?', '{name}: fit, light and timing', 'How do you use {the}?'],
+    titles: ['What {is} {the} like to use[ at home]?', '{name}: fit, light[, modes] and timing', 'How do you use {the}[ step by step]?'],
     open: 'The light coming on in a dim room.',
     tests: [
       ['Unpack and charge it.', 'Everything in the box, and the time until it’s ready.'],
@@ -830,9 +876,9 @@ export const FAMILIES = [
     care: 'Say how it’s used and not what it does for skin or pain. No before-and-after pictures, and no words such as wrinkles, acne, healing or relief.',
   },
   {
-    key: 'nails', things: ['nail drill', 'gel nail kit'], match: /nail drill|gel polish|nail (lamp|kit)|manicure/i,
+    key: 'nails', things: ['nail drill', 'gel nail kit|gel nail polish kit|gel polish kit'], match: /nail drill|gel (nail )?polish|nail (lamp|kit)|manicure/i,
     question: 'Can a beginner use it?',
-    titles: ['Can a beginner use {the}?', '{name}: first try, step by step', 'What comes with {the}?'],
+    titles: ['Can a beginner use {the}[ the first time]?', '{name}: first try[ at home], step by step', 'What comes with {the}[, piece by piece]?'],
     open: 'One finished nail next to a bare one.',
     tests: [
       ['Do one hand and leave the other bare.', 'Both hands together in daylight.'],
@@ -847,7 +893,7 @@ export const FAMILIES = [
   {
     key: 'oral-care', things: ['water flosser', 'electric toothbrush'], match: /toothbrush|flosser|dental/i,
     question: 'Is it strong, and does it make a mess?',
-    titles: ['How strong {is} {the}?', '{name}: strength, noise and travel', 'How messy {is} {the}?'],
+    titles: ['How strong {is} {the}[ really]?', '{name}: strength, noise and travel', 'How messy {is} {the}[ at the sink]?'],
     open: 'It running in a clear glass of water.',
     tests: [
       ['Run it in a glass of water at the lowest and the highest level.', 'The difference between the two.'],
@@ -862,7 +908,7 @@ export const FAMILIES = [
   {
     key: 'body-scale', things: ['smart scale'], match: /body weight scale|(smart|bathroom) scale/i,
     question: 'Does it show the same number twice?',
-    titles: ['Does {the} show the same twice?', '{name}: accuracy, app and setup', 'How accurate {is} {the}?'],
+    titles: ['Does {the} show the same twice?', '{name}: accuracy, app[, carpet] and setup', 'How accurate {is} {the}[ at home]?'],
     open: 'The same dumbbell going on twice, with both numbers in the picture.',
     tests: [
       ['Weigh a dumbbell or a full suitcase five times in a row.', 'The five numbers.'],
@@ -872,6 +918,22 @@ export const FAMILIES = [
     ],
     compare: 'The scale you have now, with the same dumbbell.',
     care: 'Body fat and similar numbers are estimates. Don’t give health or weight advice.',
+  },
+  {
+    key: 'foot-massager', title: /\bfoot (and calf |& calf |and leg |& leg )?massagers?\b/i, things: ['foot massager'], match: /\bfoot (and calf |& calf |and leg |& leg )?massagers?\b(?=.)/i, not: /compression (massager|boots)/i,
+    question: 'How strong is it, and do big feet fit?',
+    titles: ['Do big feet fit {the}[ at all]?', '{name}: strength, heat[, cleaning] and noise', 'How strong {is} {the}[ on the top level]?'],
+    open: 'Two feet settling in and the massage starting, seen from the side.',
+    tests: [
+      ['Put your feet in or on it.', 'How much room is left, and your shoe size in a caption.'],
+      ['Go from the lowest to the highest level.', 'Say what each one feels like.'],
+      ['Switch on the heat, if it has any, and wait five minutes.', 'Say how warm it feels and where.'],
+      TALK,
+      ['Take off any part that you can wash.', 'What comes off, and how you clean the rest.'],
+      ['Slide it under a desk or a couch.', 'A tape measure on its height, and how heavy it is to move.'],
+    ],
+    compare: 'Two minutes of rolling your foot over a tennis ball.',
+    care: 'Don’t promise relief from pain, swelling, nerve problems or poor circulation. Repeat the manual’s list of people who shouldn’t use it.',
   },
   {
     key: 'leg-massager', title: /(leg|calf|foot) (compression )?massager|compression (boots|massager)/i, things: ['leg compression massager', 'compression boots', 'leg massager', 'foot massager'], match: /foot massagers|compression boots/i,
@@ -890,9 +952,9 @@ export const FAMILIES = [
     care: 'Don’t promise relief from pain, swelling or poor circulation. Repeat the manual’s list of people who shouldn’t use it.',
   },
   {
-    key: 'massager', things: ['massage gun', 'neck massager|neck and back massager', 'back massager', 'massager'], match: /massage|shiatsu/i, not: /shower|chair|stimulator/i,
+    key: 'massager', things: ['massage gun', 'neck massager|neck and back massager', 'back massager', 'massager'], match: /massage|shiatsu/i, not: /shower|massage chairs?|stimulator/i,
     question: 'How strong is it, and how loud?',
-    titles: ['How strong {is} {the}?', '{name}: strength, noise and reach', '{Is} {the} quiet enough for the couch?'],
+    titles: ['How strong {is} {the}[ at each level]?', '{name}: strength, noise and reach', '{Is} {the} quiet enough for the couch?'],
     open: 'It pressing into a rolled towel, close up, so that the movement shows.',
     tests: [
       ['Press it into a rolled towel at every level.', 'How deep it goes at each one.'],
@@ -908,7 +970,7 @@ export const FAMILIES = [
   {
     key: 'shower-head', things: ['shower head'], match: /shower ?head/i,
     question: 'How strong is the spray, and is it easy to fit?',
-    titles: ['How strong {is} {the}?', '{name}: spray, reach and install', 'Can you fit {the} yourself?'],
+    titles: ['How strong {is} {the}[ on each setting]?', '{name}: spray, reach[, drips] and install', 'Can you fit {the} yourself[ at home]?'],
     open: 'The spray starting against a dark wall.',
     tests: [
       ['Fill a bucket with the old one and then the new one, with a timer running.', 'Both times.'],
@@ -922,7 +984,7 @@ export const FAMILIES = [
   {
     key: 'softener-salt', things: ['water softener salt'], match: /softener/i,
     question: 'How clean is it, and is it hard to carry and pour?',
-    titles: ['How clean {is} {the}?', '{name}: dust, weight and pouring', 'What {is} {the} like to pour?'],
+    titles: ['How clean {is} {the}[ when it dissolves]?', '{name}: dust, weight and pouring', 'What {is} {the} like to pour?'],
     open: 'The pellets pouring into the tank.',
     tests: [
       ['Pour a cup onto a dark cloth.', 'The size of the pieces, and how much dust there is.'],
@@ -937,7 +999,7 @@ export const FAMILIES = [
   {
     key: 'water-filter', things: ['reverse osmosis system|reverse osmosis water filter', 'water cooler dispenser|water cooler', 'water dispenser', 'water filter'], match: /filtration|water (filter|cooler|dispenser|purif)|reverse osmosis/i,
     question: 'How fast does it pour, and is it hard to set up?',
-    titles: ['How fast does {the} fill a jug?', '{name}: setup, speed and taste', 'How hard {is} {the} to set up?'],
+    titles: ['How fast does {the} fill a jug?', '{name}: setup, speed[, filters] and taste', 'How hard {is} {the} to set up?'],
     open: 'A glass filling, with a timer in the picture.',
     tests: [
       ['Fill a one-quart jug with a timer running.', 'The seconds.'],
@@ -952,9 +1014,9 @@ export const FAMILIES = [
 
   // ---- smart home ----
   {
-    key: 'thermostat', things: ['thermostat'], match: /thermostat/i,
+    key: 'thermostat', things: ['thermostat'], match: /thermostat/i, not: /baseboard|line voltage/i,
     question: 'Do I need a C-wire, and can I install it myself?',
-    titles: ['Do you need a C-wire for {the}?', '{name}: wires, app and first week', 'How hard {is} {the} to install?'],
+    titles: ['Do you need a C-wire for {the}?', '{name}: wires, setup[, app] and schedule', 'How hard {is} {the} to install[ yourself]?'],
     open: 'The old thermostat coming off the wall and its wires showing.',
     tests: [
       ['With the breaker off, take a photo of the old wires before you loosen anything.', 'Which letters have a wire, and whether there is a C.'],
@@ -967,9 +1029,23 @@ export const FAMILIES = [
     care: 'Switch off the breaker first. If the wires don’t match the manual, call a professional. Don’t promise lower bills.',
   },
   {
+    key: 'baseboard-thermostat', things: ['thermostat'], match: /thermostat/i,
+    question: 'Does it work with my baseboard heaters, and is the app easy to use?',
+    titles: ['Does {the} work with baseboard heat?', '{name}: app, schedule and first week', 'How accurate {is} {the}[ in a real room]?'],
+    open: 'The number going up on a phone while the heater starts to click.',
+    tests: [
+      ['Film the old thermostat, then the wall once the new one is in.', 'Whether it covers the old holes.'],
+      ['Change the temperature from your phone.', 'How long it takes until the heater gets warm.'],
+      ['Set up one normal weekday.', 'How many taps it takes.'],
+      ['Put a room thermometer beside it for a day.', 'How close the two numbers are.'],
+    ],
+    compare: 'The old thermostat: what is easier now, and what isn’t.',
+    care: 'This kind is wired to 120 or 240 volts, which can kill. Have an electrician install it, and don’t film inside the wall box. Don’t promise lower bills.',
+  },
+  {
     key: 'smart-lock', things: ['smart lock|smart front door lock', 'door lever lock|door lever', 'keypad deadbolt', 'door lock'], match: /deadbolt|door lever|(smart|door|keypad|fingerprint) lock/i,
     question: 'Does it open every time, and what if the battery dies?',
-    titles: ['Does {the} open the first time?', '{name}: install, app and battery', 'What if the battery in {the} dies?'],
+    titles: ['Does {the} open the first time?', '{name}: install, app[, guests] and battery', 'What if the battery in {the} dies?'],
     open: 'A finger on the reader and the bolt sliding back.',
     tests: [
       ['Unlock it ten times in a row, then again with damp fingers.', 'How often it opens the first time.'],
@@ -984,12 +1060,12 @@ export const FAMILIES = [
   {
     key: 'home-camera', things: ['video doorbell|doorbell camera|doorbell', 'baby monitor|baby video monitor', 'trail camera', 'floodlight cam', 'spotlight cam', 'security camera'], match: /doorbell|surveillance|(security|dome|trail|game|bullet|floodlight|spotlight) cam|trail camera|outdoor 4? ?camera|baby monitor|smart monitors/i,
     question: 'How clear is the picture at night?',
-    titles: ['How clear {is} {the} at night?', '{name}: night, alerts and setup', 'How fast are alerts from {the}?'],
+    titles: ['How clear {is} {the} at night?', '{name}: night, alerts[, app] and setup', 'How fast are alerts from {the}?'],
     open: 'The same view by day and by night, side by side.',
     tests: [
       ['Walk toward it from 30 feet away by day and after dark.', 'The moment your face becomes clear.'],
       ['Walk past it with your phone in the picture.', 'The seconds until the alert comes.'],
-      ['Set it up with a timer running.', 'The minutes, with your Wi-Fi name hidden.'],
+      ['Set it up with a timer running. Have someone hold the ladder if you need one.', 'The minutes, with your Wi-Fi name hidden.'],
       ['Open the app without a subscription.', 'What works and what doesn’t. Don’t mention prices.'],
       ['Talk through it with someone, if it has a speaker.', 'How it sounds on both ends.'],
     ],
@@ -999,7 +1075,7 @@ export const FAMILIES = [
   {
     key: 'dash-cam', things: ['dash cam'], match: /dash ?cam|on-dash/i,
     question: 'Can you read a license plate, even at night?',
-    titles: ['Can {the} read a plate at night?', '{name}: night, install and app', 'How clear {is} {the} at night?'],
+    titles: ['Can {the} read a[ license] plate at night?', '{name}: night, install[, saving clips] and app', 'How clear {is} {the} at night[ and by day]?'],
     open: 'The same street by day and by night, side by side.',
     tests: [
       ['Tape a sheet with big printed letters to a parked car. Roll up to it slowly by day and at night.', 'The distance where you can read the letters.'],
@@ -1014,7 +1090,7 @@ export const FAMILIES = [
   {
     key: 'alarm-clock', things: ['sunrise alarm clock', 'sleep clock', 'sound machine|white noise machine', 'alarm clock'], match: /alarm clocks?|sleep sound|sound machine/i, not: /digital (calendar|picture|photo)|echo|fountain/i,
     question: 'Is it dark enough at night, and easy to set?',
-    titles: ['How bright {is} {the} at night?', '{name}: light, sounds and setup', 'What can {the} do without an app?'],
+    titles: ['How bright {is} {the} at night[ when dimmed]?', '{name}: light, sounds[, buttons] and setup', 'What can {the} do without an app?'],
     open: 'The light coming up in a dark bedroom, sped up.',
     tests: [
       ['Set an alarm with the buttons only, then with the app.', 'How many steps each way takes.'],
@@ -1046,7 +1122,7 @@ export const FAMILIES = [
   {
     key: 'pool-skimmer', title: /skimmer/i, things: ['pool skimmer'], match: /pool skimmer/i,
     question: 'How much does it catch, and does it get stuck?',
-    titles: ['How much does {the} catch?', '{name}: leaves, corners and cleaning', 'Does {the} get stuck in corners?'],
+    titles: ['How much does {the} catch[ in two hours]?', '{name}: leaves, corners and cleaning', 'Does {the} get stuck in corners?'],
     open: 'It gathering leaves on the surface, seen from above.',
     tests: [
       ['Throw in a bucket of leaves and start it.', 'The water after 30, 60 and 120 minutes.'],
@@ -1061,12 +1137,12 @@ export const FAMILIES = [
   {
     key: 'pool-cleaner', things: ['pool vacuum', 'pool cleaner', 'pool robot'], match: /pool (clean|vac|robot)|robotic pool/i,
     question: 'Does it climb the walls and get into the corners?',
-    titles: ['Does {the} climb the walls?', '{name}: walls, leaves and battery', 'How heavy {is} {the} to lift out?'],
+    titles: ['Does {the} climb the walls[ to the top]?', '{name}: walls, leaves[, weight] and filter', 'How heavy {is} {the} to lift out?'],
     open: 'It driving up the wall to the waterline.',
     tests: [
       ['Throw in a bucket of leaves and some sand, then start it.', 'The floor before and after, from the same corner.'],
       ['Film it at a wall, a step and a corner.', 'What it reaches and what it misses.'],
-      EMPTY,
+      ['Let it run until it stops by itself, or for two hours if it has no battery.', 'The clock, and how much of the floor is done.'],
       ['Lift it out.', 'How you reach it, and how heavy it is with water inside.'],
       ['Open and rinse the filter.', 'The minutes.'],
     ],
@@ -1076,7 +1152,7 @@ export const FAMILIES = [
   {
     key: 'pump', things: ['pool cover pump', 'sump pump', 'water pump'], match: /\bpumps?\b/i, not: /breast|air pump|heat pump|tire/i,
     question: 'How fast does it move water?',
-    titles: ['How fast does {the} move water?', '{name}: speed, hose and noise', 'How much water does {the} leave?'],
+    titles: ['How fast does {the} move water?', '{name}: speed, hose and cleaning', 'How much water does {the} leave?'],
     open: 'Water shooting out of the hose.',
     tests: [
       ['Fill a five-gallon bucket with a timer running.', 'The seconds.'],
@@ -1091,7 +1167,7 @@ export const FAMILIES = [
   {
     key: 'pizza-oven', things: ['pizza oven'], match: /pizza oven|outdoor ovens/i,
     question: 'How long until the first pizza, and does the crust burn?',
-    titles: ['How fast {is} a pizza in {the}?', '{name}: first pizza, start to finish', 'Does {the} burn the crust?'],
+    titles: ['How fast {is} a[ whole] pizza in {the}?', '{name}: first pizza, start to finish', 'Does {the} burn the[ pizza] crust?'],
     open: 'A pizza going in raw and coming out done, sped up.',
     tests: [
       ['Time the heat-up, then the first pizza.', 'The clock at each step.'],
@@ -1106,7 +1182,7 @@ export const FAMILIES = [
   {
     key: 'grill', things: ['griddle', 'smoker', 'pellet grill', 'charcoal grill', 'gas grill', 'electric grill', 'grill'], match: /\bgrills?\b|griddle|smokers?\b/i, not: /brush|\bmat\b|utensil|thermometer|\bstones?\b|pizza/i,
     question: 'Does it heat evenly, and how messy is the cleanup?',
-    titles: ['Does {the} heat evenly?', '{name}: hot spots, grease, assembly', 'How fast does {the} heat up?'],
+    titles: ['Does {the} heat evenly[ edge to edge]?', '{name}: hot spots, [heat-up, ]grease, assembly', 'How fast does {the} heat up[ from cold]?'],
     open: 'Slices of bread covering the whole surface, then turned over.',
     tests: [
       ['Cover the hot surface with slices of bread for a minute, then turn them over.', 'The pattern of light and dark slices.'],
@@ -1121,7 +1197,7 @@ export const FAMILIES = [
   {
     key: 'lawn-mower', things: ['lawn mower'], match: /\bmowers?\b/i, not: /groomer|body hair|sweeper/i,
     question: 'Can it handle tall grass, and does it finish the lawn?',
-    titles: ['Can {the} cut tall grass?', '{name}: tall grass, noise, storage', 'How much lawn does {the} do?'],
+    titles: ['Can {the} cut[ really] tall grass?', '{name}: tall grass, run time, storage', 'How much lawn does {the} do[ in one go]?'],
     open: 'One stripe through tall grass.',
     tests: [
       ['Cut one stripe through your tallest grass.', 'A ruler in the grass before and after.'],
@@ -1134,24 +1210,55 @@ export const FAMILIES = [
     care: 'Wear closed shoes and eye protection, pick up stones first and keep children and pets off the lawn. Take the battery out before you tip it over.',
   },
   {
-    key: 'yard-tool', things: ['leaf blower', 'string trimmer|weed trimmer|weed eater', 'hedge trimmer', 'pole saw', 'chainsaw', 'snow shovel', 'snow blower', 'propane torch|weed torch', 'yard tool'], match: /leaf blower|(string|hedge|grass) trimmer|pole saw|chainsaw|weed (eater|wacker|torch)|\bedgers?\b|snow (blower|shovel)/i, not: /beard/i,
+    key: 'propane-torch', things: ['propane torch|weed torch|weed burner'], match: /(weed|propane) (torch|burner)(es)?/i,
+    question: 'Does it get rid of weeds, and is the flame easy to control?',
+    titles: ['How well does {the} work on weeds?', '{name}: flame, gas and first use', 'How much gas does {the} use?'],
+    open: 'The flame starting, pointed at bare gravel.',
+    tests: [
+      ['Connect it as the manual says and put soapy water on every joint.', 'Whether bubbles grow. If they do, close the tank and stop.'],
+      ['Pass it over weeds in a gravel path for a few seconds. Look again the next day.', 'The same spot both times.'],
+      ['Go from the smallest to the largest flame.', 'How long it is, with a brick beside it.'],
+      ['Weigh the tank before and after ten minutes of work.', 'How much gas that took.'],
+      ['Close the gas and time how long it stays hot.', 'When you can put it away.'],
+    ],
+    compare: 'Pulling the weeds from the next patch by hand.',
+    care: 'Outdoors only, on a calm and damp day, with water within reach and nothing dry nearby. Check for a local burn ban, and keep the flame away from the tank, the hose and buildings.',
+  },
+  {
+    key: 'saw', things: ['pole saw', 'mini chainsaw', 'chainsaw|chain saw'], match: /pole saws?\b|chain ?saws?\b/i, not: /sharpener|gloves|chaps/i,
+    question: 'How thick a branch can it cut, and how long does it run?',
+    titles: ['How thick a branch can {the} cut?', '{name}: cuts, weight[, reach] and run time', 'How heavy {is} {the} to work with?'],
+    open: 'The chain going through a branch, from the first touch until it drops.',
+    tests: [
+      ['Cut a thin, a medium and a thick branch that already lie on the ground or on a sawhorse.', 'The seconds, and a tape measure on each cut.'],
+      ['Count the cuts from a full battery or tank until it stops.', 'The number, and how thick the branch was.'],
+      WEIGH,
+      ['With a pole saw, cut one branch overhead while you stand well to the side.', 'How far up it reaches, and how steady it stays.'],
+      ['Take the battery out, or pull the cap off the spark plug. Then tighten the chain and fill the oil.', 'Each step, and whether you need a tool.'],
+      BUILD,
+    ],
+    compare: 'A hand saw or loppers on the same branch.',
+    care: 'Wear eye and ear protection, gloves, long pants and closed shoes, and keep everyone 50 feet away. Never cut from a ladder, near power lines or right above you. Read what the manual says about kickback first.',
+  },
+  {
+    key: 'yard-tool', things: ['leaf blower', 'string trimmer|weed trimmer|weed eater', 'hedge trimmer', 'snow shovel', 'snow blower', 'yard tool'], match: /leaf blower|(string|hedge|grass) trimmer|weed (eater|wacker)|\bedgers?\b|snow (blower|shovel)/i, not: /beard/i,
     question: 'Is it strong enough, and how long does it run?',
-    titles: ['How strong {is} {the}?', '{name}: power, weight and run time', 'What can {the} handle?'],
+    titles: ['How strong {is} {the}[ on a real job]?', '{name}: power, weight[, noise] and run time', 'What can {the} handle[ before it slows]?'],
     open: 'It doing its hardest job: a thick branch, wet leaves or tall weeds.',
     tests: [
       ['Start with an easy job and make it harder: dry and wet leaves, thin and thick branches, grass and weeds.', 'The point where it slows down.'],
       EMPTY, WEIGH,
       ['Work with it for five minutes without a break.', 'Say where you feel the weight.'],
-      ['Take the battery out, then change the line, chain or nozzle.', 'Each step.'],
-      ['Stand 20 feet away and talk while someone uses it.', 'How well you can still be heard.'],
+      ['Take the battery out, or pull the cap off the spark plug. Then change the line, blade or nozzle.', 'Each step.'],
+      ['Stand 50 feet away and talk while someone uses it.', 'How well you can still be heard.'],
     ],
     compare: 'The hand tool for the same job, such as a rake, loppers or shears.',
-    care: 'Wear eye and ear protection, gloves and closed shoes, and keep everyone 50 feet away. Never cut from a ladder or above your head. Take the battery out before you touch a blade or chain.',
+    care: 'Wear eye and ear protection, gloves and closed shoes, and keep everyone 50 feet away. Never cut from a ladder. Take the battery out, or pull the cap off the spark plug, before you touch a blade.',
   },
   {
     key: 'shelter', things: ['pop-up canopy', 'pop-up gazebo', 'gazebo', 'dome tent', 'greenhouse', 'storage shed', 'shed', 'carport', 'canopy', 'tent'], match: /canop|gazebo|\btents?\b|carport|\bsheds?\b|greenhouse|pergola|screen house/i,
     question: 'How long does it take to put up, and is it steady?',
-    titles: ['How fast can you put up {the}?', '{name}: setup, wind and rain', 'Can one person put up {the}?'],
+    titles: ['How fast can you put up {the}[ at home]?', '{name}: setup, wind[, room inside] and rain', 'Can one person put up {the}[ in an hour]?'],
     open: 'The whole setup, sped up to five seconds.',
     tests: [
       ['Put it up with a timer running.', 'The minutes and how many people it took.'],
@@ -1166,7 +1273,7 @@ export const FAMILIES = [
   {
     key: 'basketball', things: ['basketball hoop'], match: /basketball/i,
     question: 'Does it stand still when you play?',
-    titles: ['Does {the} stand still?', '{name}: wobble, height and assembly', 'How sturdy {is} {the}?'],
+    titles: ['Does {the} stand still[ on a hard shot]?', '{name}: wobble, height and assembly', 'How sturdy {is} {the}[ in a real game]?'],
     open: 'A hard bank shot, filmed from the side.',
     tests: [
       ['Fill the base as the manual says, then take ten bank shots.', 'How much the board and the pole shake.'],
@@ -1181,7 +1288,7 @@ export const FAMILIES = [
   {
     key: 'chimes', things: ['wind chime'], match: /chimes?\b/i,
     question: 'What does it sound like, and how big is it?',
-    titles: ['What does {the} sound like?', '{name}: sound, size and finish', 'How big {is} {the} really?'],
+    titles: ['What does {the} sound like[ in a breeze]?', '{name}: sound, size[, color] and finish', 'How big {is} {the} really[ up close]?'],
     open: 'It moving in the wind, close up.',
     tests: [
       ['Film it in a light breeze and in a stronger one, from three feet away.', 'How it moves. Describe the sound for people who watch without it.'],
@@ -1193,9 +1300,40 @@ export const FAMILIES = [
     care: 'Keep traffic, voices and music out of the recording.',
   },
   {
-    key: 'garden', things: ['garden hose reel|hose reel', 'garden hose', 'raised garden bed', 'planter', 'trellis', 'wagon cart|garden cart', 'wagon'], match: /garden (hose|cart)|accessories: reels|hose reel|raised (garden )?beds?|wagon|sprinkler|trellis|planter|wheelbarrow/i,
+    key: 'hose-reel', things: ['hose reel|garden hose reel'], match: /hose reels?\b|accessories: reels/i,
+    question: 'Does it pull the whole hose back in?',
+    titles: ['Does {the} rewind all the way?', '{name}: mounting, reach[, leaks] and rewind', 'How hard {is} {the} to mount[ on your own]?'],
+    open: 'The hose sliding back into the reel.',
+    tests: [
+      ['Pull the hose all the way out, then rewind it.', 'Whether it stops early or tangles, without cuts.'],
+      ['Pull it out halfway and stop.', 'Whether it stays where you want it.'],
+      ['Mount it or set it up with a timer running.', 'The tools, the minutes and the hardest step.'],
+      ['Wrap dry paper around the joints and turn the water on for five minutes.', 'Whether the paper gets wet.'],
+      ['Fill a bucket with a timer running.', 'The seconds, and the size of the bucket.'],
+    ],
+    compare: 'Winding up a loose hose by hand, with the same timer.',
+    care: 'Walk the hose back with your hand on it so that the end can’t whip, and keep children away while it rewinds.',
+  },
+  {
+    key: 'garden-hose', things: ['garden hose', 'expandable hose', 'water hose'], match: /\b(garden|water|expandable|soaker|heated) hoses?\b/i, not: /^((?!hose).)*\b(nozzle|splitter|holder|timer|washer)/i,
+    question: 'Does it kink or leak?',
+    titles: ['Does {the} kink or leak[ in daily use]?', '{name}: kinks, leaks[, weight] and water flow', 'How heavy {is} {the} to drag around?'],
+    open: 'The hose being pulled around a corner with the water running.',
+    tests: [
+      ['Pull it around a corner and bend it tightly with the water running.', 'Whether the water stops.'],
+      ['Wrap dry paper around both ends and turn the water on for five minutes.', 'Whether the paper gets wet.'],
+      ['Fill a bucket with a timer running.', 'The seconds, and the size of the bucket.'],
+      ['Lay it out through the yard.', 'How far it really reaches.'],
+      ['Weigh it empty, then coil it up.', 'The number on the scale, and the space it takes.'],
+      ['Go through the settings of the nozzle, if one comes with it.', 'Each spray from the side.'],
+    ],
+    compare: 'Your old hose on the same faucet, with the same bucket.',
+    care: 'Water that sat in a hose in the sun can burn, so let it run first. Don’t say that you can drink from it.',
+  },
+  {
+    key: 'garden', things: ['raised garden bed', 'planter', 'trellis', 'wagon cart|garden cart', 'wagon'], match: /garden cart|raised (garden )?beds?|wagon|sprinkler|trellis|planter|wheelbarrow/i, not: /stroller/i,
     question: 'Does it make the job easier, and where is its weak spot?',
-    titles: ['How sturdy {is} {the}?', '{name}: one real job in the yard', 'Where does {the} fail first?'],
+    titles: ['How sturdy {is} {the}[ in everyday use]?', '{name}: one real job in the yard[, step by step]', 'What {is} {the} like on a real[ yard] job?'],
     open: 'It in the middle of a real job, such as watering, filling or carrying.',
     tests: [
       ['Do one whole job with it.', 'The minutes from start to finish.'],
@@ -1210,7 +1348,7 @@ export const FAMILIES = [
   {
     key: 'bug-zapper', things: ['bug zapper'], match: /zapper|mosquito|insect killer/i,
     question: 'What does it really catch in one night?',
-    titles: ['What does {the} catch in a night?', '{name}: one night in the yard', 'How loud {is} {the}?'],
+    titles: ['What does {the} catch in a night?', '{name}: one[ warm] night in the yard', 'How loud {is} {the}[ ten feet away]?'],
     open: 'It glowing at dusk with insects around the light.',
     tests: [
       ['Hang it up at dusk and look at the tray in the morning.', 'The tray from a distance: close-ups of dead insects can get a video rejected.'],
@@ -1224,7 +1362,7 @@ export const FAMILIES = [
   {
     key: 'sauna', things: ['hot tub', 'sauna blanket', 'portable sauna'], match: /sauna|^hot tubs?\b|inflatable (spa|hot tub)/i, not: /accessor|chemical|pump/i,
     question: 'How long does it take to heat up, and where does it fit?',
-    titles: ['How fast does {the} heat up?', '{name}: setup, heat and space', 'How much room does {the} need?'],
+    titles: ['How fast does {the} heat up?', '{name}: setup, heat[, drying] and space', 'How much room does {the} need?'],
     open: 'The temperature climbing, sped up.',
     tests: [
       ['Set it up with a timer running.', 'The minutes and how many people it took.'],
@@ -1239,9 +1377,25 @@ export const FAMILIES = [
 
   // ---- garage and tools ----
   {
-    key: 'power-station', things: ['power station', 'solar generator', 'generator', 'power bank'], match: /power stations?|generators?|power banks?/i,
+    key: 'power-bank', things: ['power bank'], match: /power banks?\b/i, not: /jump starter|power station/i,
+    question: 'How many times does it charge a phone?',
+    titles: ['How often can {the} charge a phone?', '{name}: charges, speed, weight and size', 'How long does {the} take to fill up?'],
+    open: 'A nearly empty phone being plugged in and its number starting to climb.',
+    tests: [
+      ['Charge one nearly empty phone after another until it stops.', 'How many phones that was.'],
+      ['Charge a phone for 30 minutes.', 'The percentage before and after.'],
+      ['Plug in a laptop, if the manual says that you can.', 'Whether the laptop shows that it’s charging.'],
+      ['Fill it up again from empty.', 'The clock at the start and the end.'],
+      ['Put it into a jacket pocket and a small bag.', 'Whether it fits, and its size beside your phone.'],
+      WEIGH,
+    ],
+    compare: 'The charger you use now, for the same 30 minutes.',
+    care: 'Keep it out of a hot car, charge it where you can see it, and stop at once if it swells or gets very hot.',
+  },
+  {
+    key: 'power-station', things: ['power station', 'solar generator', 'generator'], match: /power stations?|generators?/i,
     question: 'What can it run, and for how long?',
-    titles: ['What can {the} run?', '{name}: run time, noise and charging', 'How long does {the} last?'],
+    titles: ['What can {the} run[ in an outage]?', '{name}: run time, noise and charging', 'How long does {the} last[ in an outage]?'],
     open: 'The display counting down while something runs on it.',
     tests: [
       ['Plug in something you’d need in an outage, such as a fridge, a lamp or a laptop. Let it run for an hour.', 'The percentage before and after.'],
@@ -1251,12 +1405,12 @@ export const FAMILIES = [
       WEIGH,
     ],
     compare: 'What you’d do without it: candles, ice and the car charger.',
-    care: 'Stay below its limit in watts and never connect it to the wiring of your home. Run a fuel generator outdoors only, far from doors and windows.',
+    care: 'Stay below its limit in watts, never connect it to the wiring of your home and keep a battery model out of a hot car. Run a fuel generator outdoors only, far from doors and windows.',
   },
   {
     key: 'jump-starter', things: ['jump starter'], match: /jump starter/i,
     question: 'Will it start my car when the battery is dead?',
-    titles: ['Can {the} start a dead battery?', '{name}: clamps, charge and size', 'How do you use {the}?'],
+    titles: ['Can {the} start a dead battery?', '{name}: clamps, charge[, engine] and size', 'How do you use {the}[ step by step]?'],
     open: 'The clamps going on and the engine turning over.',
     tests: [
       ['Connect it in the order the manual gives.', 'Which clamp goes where, close up.'],
@@ -1271,7 +1425,7 @@ export const FAMILIES = [
   {
     key: 'inflator', things: ['tire inflator', 'air compressor'], match: /air compressor|inflator/i,
     question: 'How long does it take for one tire?',
-    titles: ['How fast does {the} fill a tire?', '{name}: speed, noise and reach', 'How accurate {is} {the}?'],
+    titles: ['How fast does {the} fill a tire?', '{name}: speed, noise and reach', 'How accurate {is} {the}[ on a real tire]?'],
     open: 'The number climbing while a tire fills.',
     tests: [
       ['Let 5 psi out of a tire, then fill it with a timer running.', 'The seconds and the pressure.'],
@@ -1286,7 +1440,7 @@ export const FAMILIES = [
   {
     key: 'laser-level', things: ['laser level'], match: /laser level|line lasers/i,
     question: 'Is it accurate, and can you see the line in daylight?',
-    titles: ['How accurate {is} {the}?', '{name}: accuracy, daylight, setup', 'Can you see {the} in daylight?'],
+    titles: ['How accurate {is} {the}[ at 15 feet]?', '{name}: accuracy, daylight, battery', 'Can you see {the} in daylight?'],
     open: 'The line appearing across a wall.',
     tests: [
       ['Mark where the line meets a wall 15 feet away. Turn the level half around on the same spot and mark the opposite wall, then compare both with a long bubble level.', 'The gap between the line and the bubble level.'],
@@ -1301,7 +1455,7 @@ export const FAMILIES = [
   {
     key: 'paint-sprayer', things: ['paint sprayer'], match: /paint sprayers?|spray guns?|paint gun/i,
     question: 'How even is the paint, and how much mess does it make?',
-    titles: ['How messy {is} {the}?', '{name}: finish, mess and cleanup', '{Is} {the} faster than a roller?'],
+    titles: ['How messy {is} {the}[ on a small job]?', '{name}: finish, mess and cleanup', '{Is} {the} faster than a roller?'],
     open: 'The first pass across a sheet of cardboard.',
     tests: [
       ['Spray a sheet of cardboard at three settings.', 'How even each stripe is.'],
@@ -1316,7 +1470,7 @@ export const FAMILIES = [
   {
     key: 'drain-snake', things: ['drain snake', 'drain auger'], match: /drain (auger|snake|cleaner machine)/i,
     question: 'Can one person clear a drain with it?',
-    titles: ['Can one person use {the}?', '{name}: reach, mess and storage', 'How messy {is} {the}?'],
+    titles: ['Can one person use {the}[ at home]?', '{name}: reach, mess[, bends] and storage', 'How messy {is} {the}[ to clean]?'],
     open: 'The tip coming out of a pipe with a rag on it.',
     tests: [
       ['Push a rag into an old piece of pipe or hose and pull it out again.', 'The tip and the rag, close up.'],
@@ -1331,7 +1485,7 @@ export const FAMILIES = [
   {
     key: 'tool-set', things: ['mechanic tool set|mechanics tool set', 'socket set', 'screwdriver set', 'tool set'], match: /socket|(tool|wrench|screwdriver) sets?|hand tools/i, not: /electric|power|cordless|extension wrench/i,
     question: 'Do the pieces stay in the case, and can you read the sizes?',
-    titles: ['Does {the} stay in its case?', '{name}: sizes, case and feel', 'What {is} missing from {the}?'],
+    titles: ['Does {the} stay in its case?', '{name}: sizes, case and feel', 'Which sizes come with {the}?'],
     open: 'The open case, full, from above.',
     tests: [
       ['Close the case, turn it upside down and open it again.', 'How many pieces fell out.'],
@@ -1346,7 +1500,7 @@ export const FAMILIES = [
     key: 'power-tool', things: ['drill and impact driver|drill and impact driver kit', 'impact wrench', 'impact driver', 'electric screwdriver', 'cordless screwdriver', 'cordless ratchet', 'cordless drill', 'drill driver', 'brad nailer', 'nail gun', 'staple gun', 'rotary tool', 'engraving pen', 'cardboard cutter', 'power tool'],
     match: /\bdrills?\b|drill driver|impact (driver|wrench)|power screwdriver|electric screwdriver|ratchet|nailer|staple gun|rotary tool|\bsaws?\b|stamping|combo kits|sander|engrav|grinder|cardboard cutter|heat gun|soldering/i, not: /nail drill|coffee|spice|meat|dremel bits/i,
     question: 'Is it strong enough for real jobs?',
-    titles: ['How strong {is} {the}?', '{name}: power, weight and battery', 'What comes with {the}?'],
+    titles: ['How strong {is} {the}[ on hard jobs]?', '{name}: power, weight[, size] and battery', 'What comes with {the}[ in the box]?'],
     open: 'It doing the job it’s made for, close up.',
     tests: [
       ['Do an easy and a hard version of the job on scrap: a short and a long screw, thin and thick cardboard, soft and hard wood.', 'Whether it slows down or stops.'],
@@ -1359,9 +1513,9 @@ export const FAMILIES = [
     care: 'Wear eye protection, clamp the work down and take the battery out before you change a bit or blade.',
   },
   {
-    key: 'charger', things: ['EV charger', 'battery charger'], match: /charging stations?|ev charger|battery chargers?|battery maintainer/i,
+    key: 'charger', things: ['EV charger|EV fast charger|EV charging station', 'battery charger'], match: /charging stations?|ev charger|battery chargers?|battery maintainer/i,
     question: 'How fast does it charge, and what do you need for it?',
-    titles: ['How fast {is} {the}?', '{name}: speed, plug and cable', 'What do you need for {the}?'],
+    titles: ['How fast {is} {the}[ at home]?', '{name}: speed, plug[, display] and cable', 'What do you need for {the}?'],
     open: 'The plug going in and the display starting.',
     tests: [
       ['Charge for one hour.', 'The percentage before and after.'],
@@ -1377,7 +1531,7 @@ export const FAMILIES = [
   {
     key: 'ice-maker', things: ['ice maker'], match: /ice makers?|nugget ice/i,
     question: 'How long until the first ice, and how loud is it?',
-    titles: ['How fast does {the} make ice?', '{name}: first ice, noise, cleaning', 'How loud {is} {the}?'],
+    titles: ['How fast does {the} make[ the first] ice?', '{name}: first ice, noise, [melting, ]cleaning', 'How loud {is} {the}[ in your kitchen]?'],
     open: 'The first ice dropping into the basket.',
     tests: [
       ['Time the first batch, then see how much ice there is after an hour.', 'The clock and the basket.'],
@@ -1407,7 +1561,7 @@ export const FAMILIES = [
   {
     key: 'heated-mug', title: /(heated|smart|warming)[\w ]* mug|\bmug \d? ?smart|mug warmer/i, things: ['mug warmer', 'heated mug'], match: /mug warmer/i,
     question: 'How long does the coffee stay hot?',
-    titles: ['How long does {the} keep coffee hot?', '{name}: heat, battery and app', '{Is} {the} worth the counter space?'],
+    titles: ['How long does {the} keep coffee hot?', '{name}: heat, battery[, washing] and app', '{Is} {the} worth the counter space?'],
     open: 'Steam rising from the mug, with a clock beside it.',
     tests: [
       ['Fill it and a normal mug with the same coffee. Measure both every 15 minutes for an hour.', 'The thermometer in both.'],
@@ -1422,7 +1576,7 @@ export const FAMILIES = [
   {
     key: 'coffee', things: ['espresso machine', 'coffee maker|coffee machine', 'milk frother', 'electric kettle', 'tea kettle', 'coffee machine'], match: /espresso|coffee|single-serve brewer|frother|kettle/i, not: /table|cleaning products|vacuum|storage|containers/i,
     question: 'How long until the first cup, and is it hard to use?',
-    titles: ['How fast {is} {the}?', '{name}: first cup and cleanup', 'How hard {is} {the} to use?'],
+    titles: ['How fast {is} {the}[ in the morning]?', '{name}: first cup[, noise] and cleanup', 'How hard {is} {the} to use[ and clean]?'],
     open: 'The coffee running into the cup, close up.',
     tests: [
       ['Time it from switching on to the first cup.', 'The clock.'],
@@ -1437,7 +1591,7 @@ export const FAMILIES = [
   {
     key: 'microwave', things: ['microwave'], match: /microwave/i,
     question: 'Does it heat evenly, and what fits inside?',
-    titles: ['Does {the} heat evenly?', '{name}: size, noise and controls', 'What fits in {the}?'],
+    titles: ['Does {the} heat evenly[ to the edge]?', '{name}: size, noise[, beeps] and controls', 'What fits in {the}[ besides a plate]?'],
     open: 'A dinner plate going in and turning.',
     tests: [
       ['Cover a flat plate with slices of bread and grated cheese, and heat it.', 'Where the cheese melts first.'],
@@ -1452,7 +1606,7 @@ export const FAMILIES = [
   {
     key: 'air-fryer', things: ['air fryer oven|air fry oven|air fryer toaster oven', 'toaster oven', 'air fryer', 'convection oven', 'smart oven'], match: /air fryer|(toaster|convection|countertop|smart) ovens?/i,
     question: 'How much fits in, and does it come out crisp?',
-    titles: ['How much fits in {the}?', '{name}: fries, size and cleanup', 'Does {the} brown evenly?'],
+    titles: ['How much fits in {the}[ at once]?', '{name}: fries, size[, toast] and cleanup', 'Does {the} brown evenly[ in every corner]?'],
     open: 'A basket of fries being shaken.',
     tests: [
       ['Cook a pound of frozen fries the way the bag says.', 'One from the middle and one from the edge, broken open.'],
@@ -1468,7 +1622,7 @@ export const FAMILIES = [
   {
     key: 'cooker', things: ['slow cooker', 'pressure cooker', 'bread maker|bread machine', 'rice cooker', 'multicooker|possiblecooker'], match: /slow cooker|pressure cooker|multi-?cooker|rice cooker|bread (machine|maker)|possiblecooker/i,
     question: 'Does it save time on a normal weeknight?',
-    titles: ['How long does {the} take?', '{name}: one meal, start to finish', 'How easy {is} {the} to clean?'],
+    titles: ['How long does {the} take[ for one meal]?', '{name}: one[ simple] meal, start to finish', 'How easy {is} {the} to clean[ by hand]?'],
     open: 'The lid coming off a finished meal.',
     tests: [
       ['Cook one simple meal with the clock in the picture.', 'The whole time, with heating up and cooling down.'],
@@ -1482,7 +1636,7 @@ export const FAMILIES = [
   {
     key: 'mixer', things: ['immersion blender', 'personal blender', 'blender', 'food processor', 'kitchen system', 'stand mixer', 'cold press juicer', 'juicer', 'mixer'], match: /blender|food processor|mixers?\b|juicer|chopper/i, not: /audio|cement/i,
     question: 'Can it handle the hard jobs?',
-    titles: ['What can {the} handle?', '{name}: hard jobs, noise, cleanup', 'How strong {is} {the}?'],
+    titles: ['What can {the} handle[ at full power]?', '{name}: hard jobs, [small jobs, ]noise, cleanup', 'How strong {is} {the}[ on hard food]?'],
     open: 'Its hardest job: ice, carrots or heavy dough.',
     tests: [
       ['Give it the hardest job the manual allows.', 'The result spread out on a white plate.'],
@@ -1497,7 +1651,7 @@ export const FAMILIES = [
   {
     key: 'knives', things: ['knife set'], match: /knife|knives/i, not: /sharpener/i,
     question: 'How sharp is it, and does it stay sharp?',
-    titles: ['How sharp {is} {the}?', '{name}: tomato, paper and grip', 'Does {the} stay sharp?'],
+    titles: ['How sharp {is} {the}[ on a ripe tomato]?', '{name}: tomato, paper[, onion] and grip', 'Does {the} stay sharp[ after two weeks]?'],
     open: 'A tomato slice so thin that you can see through it.',
     tests: [
       ['Slice a ripe tomato without pressing.', 'How thin and clean the slices are.'],
@@ -1510,13 +1664,13 @@ export const FAMILIES = [
     care: 'Cut on a board with nobody close to you, and never point a blade at the camera.',
   },
   {
-    key: 'cookware', things: ['cookware set', 'frying pans', 'pot set', 'dutch oven', 'pan set'], match: /cookware|frying pan|skillet|pots?,? (and|&) pans?|dutch oven|saucepan|\bpot set/i,
+    key: 'cookware', things: ['cookware set', 'frying pans', 'pot set', 'Dutch oven', 'pan set'], match: /cookware|frying pan|skillet|pots?,? (and|&) pans?|dutch oven|saucepan|\bpot set/i,
     question: 'Does food stick, and do the handles get hot?',
-    titles: ['Do eggs stick to {the}?', '{name}: eggs, heat and cleanup', 'Do the handles of {the} get hot?'],
+    titles: ['Do eggs stick to {the}[ on medium heat]?', '{name}: eggs, heat[, handles] and cleanup', 'Do the handles of {the} get hot?'],
     open: 'A fried egg in the pan, and the pan tilted.',
     tests: [
       ['Fry an egg the way the manual says, on medium heat.', 'Whether it slides, and what stays behind.'],
-      ['Spread flour in the dry pan and warm it gently.', 'Where it browns first.'],
+      ['Pour in one thin pancake on medium heat.', 'Where it browns first.'],
       ['Let water simmer for ten minutes, then test the handle carefully.', 'Say whether you need a mitt.'],
       ['Hold a fridge magnet to the base.', 'Whether it sticks. If it does, it works on induction.'],
       ['Wash it by hand after something sticky.', 'How long it takes.'],
@@ -1526,12 +1680,28 @@ export const FAMILIES = [
     care: 'Don’t overheat an empty nonstick pan. Don’t call a coating healthy, toxin-free or safe.',
   },
   {
-    key: 'containers', things: ['vacuum sealer', 'food storage containers|meal prep containers', 'water bottle', 'tumbler', 'travel mug'], match: /vacuum sealers?|container sets|food (storage )?containers|water bottles?|cups & mugs|thermos|tumbler/i,
+    key: 'vacuum-sealer', things: ['vacuum sealer'], match: /vacuum sealers?\b/i, not: /sealer (bags|rolls)/i,
+    question: 'Does it pull out the air, and do the bags stay tight?',
+    titles: ['Do bags from {the} stay tight?', '{name}: seal, noise and bags', 'How well does {the} pull out air?'],
+    open: 'A bag shrinking tightly around the food.',
+    tests: [
+      ['Seal a cup of dry rice and write the date on the bag.', 'The bag shrinking, and the same bag a day later.'],
+      ['Seal a folded paper towel, then hold the bag under water for a minute.', 'Whether the towel stays dry.'],
+      ['Seal something uneven, such as a block of cheese.', 'How much air stays at the corners.'],
+      ['Seal five bags in a row.', 'The seconds for each one, and whether it needs a break.'],
+      ['Lay out the bags, rolls or lids that it needs.', 'How many come with it, and which others fit.'],
+      TALK,
+    ],
+    compare: 'A zip bag with the air pressed out by hand.',
+    care: 'Keep liquids out of the machine, because they can ruin the pump. Don’t say how long food stays good to eat.',
+  },
+  {
+    key: 'containers', things: ['food storage containers|meal prep containers', 'water bottle', 'tumbler', 'travel mug'], match: /container sets|food (storage )?containers|water bottles?|cups & mugs|thermos|tumbler/i,
     question: 'Does it really seal?',
-    titles: ['Does {the} leak?', '{name}: seal, size and cleaning', 'How well does {the} seal?'],
+    titles: ['Does {the} leak[ when held upside down]?', '{name}: seal, size[, opening] and cleaning', 'How well does {the} seal[ upside down]?'],
     open: 'It being turned upside down over a sheet of paper.',
     tests: [
-      ['Fill it with water, close it and hold it upside down over dry paper. With a sealer, seal a bag of water first.', 'The paper afterward.'],
+      ['Fill it with water, close it and hold it upside down over dry paper.', 'The paper afterward.'],
       ['Keep the same food in it and in what you use now for three days.', 'Both, side by side.'],
       ['Open and close it ten times.', 'How easy it is with wet hands.'],
       CLEAN,
@@ -1545,7 +1715,7 @@ export const FAMILIES = [
   {
     key: '3d-printer', things: ['3D printer'], match: /3d print/i, not: /filament|resin\b(?! printer)/i,
     question: 'Can a beginner get a good print on the first day?',
-    titles: ['Can a beginner use {the}?', '{name}: first print, start to finish', 'How loud {is} {the}?'],
+    titles: ['Can a beginner use {the}[ on day one]?', '{name}: first print, start to finish', 'How loud {is} {the}[ during a print]?'],
     open: 'The first print growing layer by layer, sped up.',
     tests: [
       ['Go from the box to the first print with a timer running.', 'The clock at each step.'],
@@ -1560,7 +1730,7 @@ export const FAMILIES = [
   {
     key: 'projector', things: ['projector'], match: /projector/i, not: /screen only|star projector/i,
     question: 'Is it bright enough when it isn’t dark?',
-    titles: ['How bright {is} {the} by day?', '{name}: daylight, size, fan noise', 'How big {is} the picture of {the}?'],
+    titles: ['How bright {is} {the} by day[ and at night]?', '{name}: daylight, size, [small text, ]fan noise', 'How big {is} the picture of {the}?'],
     open: 'The same picture with the lamp on and then off.',
     tests: [
       ['Show one of your own photos in daylight, with a lamp on and in the dark.', 'All three from the same spot.'],
@@ -1575,7 +1745,7 @@ export const FAMILIES = [
   {
     key: 'headphones', title: /headphones?\b|ear ?buds?\b/i, things: ['headphones', 'earbuds|ear buds'], match: /headphones|earbuds/i,
     question: 'How much noise do they block, and are they comfortable for hours?',
-    titles: ['How much noise does {the} block?', '{name}: noise, fit and calls', 'Can you wear {the} for hours?'],
+    titles: ['How much noise does {the} block[ at home]?', '{name}: noise, fit[, battery] and calls', 'Can you wear {the} for hours[ on end]?'],
     open: 'Putting them on beside something loud, such as a vacuum.',
     tests: [
       ['Stand beside a fan or a vacuum. Switch noise canceling on and off, if they have it.', 'Say what you still hear each time.'],
@@ -1591,7 +1761,7 @@ export const FAMILIES = [
   {
     key: 'audio', things: ['soundbar|sound bar', 'headphones', 'earbuds|ear buds', 'MP3 player', 'karaoke machine', 'record player', 'turntable', 'Bluetooth speaker', 'bookshelf speakers', 'speaker'], match: /sound ?bars?|speakers?\b|headphones?|ear ?buds|mp3|karaoke|turntable|record player/i,
     question: 'Is it easy to connect, and how does it sound to a normal person?',
-    titles: ['How hard {is} {the} to set up?', '{name}: setup, sound and battery', 'What can {the} do?'],
+    titles: ['How hard {is} {the} to set up[ at home]?', '{name}: setup, sound[, buttons] and battery', 'What can {the} do[ in everyday use]?'],
     open: 'The first connection: the light, the phone and the moment it works.',
     tests: [
       ['Connect it with a timer running.', 'The seconds and the steps.'],
@@ -1607,7 +1777,7 @@ export const FAMILIES = [
   {
     key: 'wearable', things: ['kids smartwatch|kids smart watch', 'smart ring', 'fitness tracker|activity tracker', 'smartwatch|smart watch'], match: /smart ?watch|fitness tracker|activity & fitness|smart ring|wearable/i,
     question: 'How long does the battery last, and can you read it outside?',
-    titles: ['How long does {the} last?', '{name}: battery, screen and steps', 'Can you read {the} in the sun?'],
+    titles: ['How long does {the} last[ on one charge]?', '{name}: battery, screen[, size] and steps', 'Can you read {the} in the sun?'],
     open: 'It on a wrist in daylight, so that the size is clear.',
     tests: [
       ['Count 200 steps out loud and compare.', 'The number before and after.'],
@@ -1618,6 +1788,21 @@ export const FAMILIES = [
     ],
     compare: 'Your phone in your pocket on the same walk.',
     care: 'Pulse, sleep and similar numbers aren’t medical advice. Don’t say that it detects or prevents anything. A child may only be in the video together with an adult.',
+  },
+  {
+    key: 'memory-card', title: /\b(micro ?)?sd (memory )?cards?\b|memory cards?\b|(portable|external) (ssd|hard drive)|\bflash drives?\b/i, things: ['microSD card|micro SD card', 'SD card', 'memory card', 'portable SSD|external SSD', 'external hard drive|portable hard drive', 'flash drive'], match: /\bsd cards?\b|memory cards?|solid state drives|external hard drives|flash drives/i, not: /reader|camera|\bcam\b|case|holder/i,
+    question: 'Does it hold what the pack says, and how fast is it?',
+    titles: ['How fast {is} {the}[ with a big file]?', '{name}: speed test and real size', 'Does {the} hold what the pack says?'],
+    open: 'The progress bar of a big file and a running stopwatch in one picture.',
+    tests: [
+      ['Copy one large video file to it with a timer running, then copy it back.', 'The size of the file and the clock, both times.'],
+      ['Open it on a computer and look at the free space.', 'That number beside the pack. A little less is normal.'],
+      ['Fill it almost to the top, then open the first and the last file.', 'Whether both still play.'],
+      ['Use it where you would really use it, and record or play for ten minutes.', 'Whether it stops or stutters.'],
+      ['Lay out what comes with it.', 'The adapter or cable, and which slots it fits.'],
+    ],
+    compare: 'The card or drive you use now, with the same file.',
+    care: 'Test it with files you made for the video, so that no private photos or file names show. Fakes exist, so buy it from Amazon or from the brand itself.',
   },
   {
     key: 'camera', things: ['digital camera', 'instant camera', 'camcorder'], match: /digital cameras?|camcorder|instant camera/i, not: /drone|quadcopter|security|trail|dash/i,
@@ -1637,7 +1822,7 @@ export const FAMILIES = [
   {
     key: 'printer', things: ['photo printer', 'label printer', 'label maker', 'sticker printer', 'printer'], match: /(photo|label|sticker|thermal) (printer|maker)|printer cutters|printers\b/i,
     question: 'How good are the prints, and how fast do they come?',
-    titles: ['How good are prints from {the}?', '{name}: quality, speed and app', 'Do prints from {the} smudge?'],
+    titles: ['How good are prints from {the}?', '{name}: quality, speed[, paper] and app', 'Do[ fresh] prints from {the} smudge?'],
     open: 'A print sliding out.',
     tests: [
       ['Print one of your own photos or a label with a timer running.', 'The seconds, and the print next to the screen.'],
@@ -1652,7 +1837,7 @@ export const FAMILIES = [
   {
     key: 'drone', things: ['drone'], match: /drone|quadcopter/i,
     question: 'Does it hold still in the air, and how long does it fly?',
-    titles: ['How long does {the} fly?', '{name}: flight time and video', 'How steady {is} {the}?'],
+    titles: ['How long does {the} fly[ on one charge]?', '{name}: flight time[, hovering] and video', 'How steady {is} {the}[ with your hands off]?'],
     open: 'It hovering at eye level.',
     tests: [
       ['Let it hover at eye level for a minute with your hands off the sticks.', 'How far it drifts.'],
@@ -1662,12 +1847,12 @@ export const FAMILIES = [
       ['Fold and pack it.', 'Its size next to your phone.'],
     ],
     compare: 'The same view filmed with your phone.',
-    care: 'A flight for a video that earns money isn’t recreation, and the FAA asks for a Part 107 certificate for it. Keep it in sight and below 400 feet, and never fly over people or near airports.',
+    care: 'A flight for a video that earns money isn’t recreation. The FAA then asks for a Part 107 certificate and a registered drone, however small it is. Keep it in sight and below 400 feet, and never fly over people or near airports.',
   },
   {
     key: 'telescope', things: ['telescope'], match: /telescope|refractors/i,
     question: 'What can a beginner really see with it?',
-    titles: ['What can you see with {the}?', '{name}: the moon, setup and shake', 'Can a beginner use {the}?'],
+    titles: ['What can you see with {the}[ at home]?', '{name}: the moon, setup[, eyepieces] and shake', 'Can a beginner use {the}[ at night]?'],
     open: 'The moon, filmed with a phone through the eyepiece.',
     tests: [
       ['Set it up in daylight with a timer running.', 'The minutes and the hardest step.'],
@@ -1681,7 +1866,7 @@ export const FAMILIES = [
   {
     key: 'rangefinder', things: ['golf rangefinder', 'rangefinder'], match: /rangefinder/i,
     question: 'How fast is it, and how exact?',
-    titles: ['How exact {is} {the}?', '{name}: speed, flag lock and range', 'Does {the} find the flag?'],
+    titles: ['How exact {is} {the}[ at 100 yards]?', '{name}: speed, flag lock and range', 'Does {the} find the flag[ every time]?'],
     open: 'The view through it as the number appears.',
     tests: [
       ['Measure a distance you know, such as the 100 yards of a football field.', 'The number.'],
@@ -1694,9 +1879,40 @@ export const FAMILIES = [
     care: 'Don’t point the laser at anyone’s eyes.',
   },
   {
-    key: 'lights', things: ['floor lamp', 'magnifying lamp|magnifying glass', 'table lamp', 'desk lamp', 'strip lights|strip light', 'string lights', 'outdoor lights', 'pathway lights', 'spotlights', 'cabinet lights|cabinet lighting', 'Christmas lights|tree lights', 'flashlight', 'grow lights', 'lamp', 'light'], match: /\blamps?\b|\b(flash|spot|flood)?lights?\b(?! (gr[ae]y|blue|brown|pink|green|oak|wood|weight))|lighting|magnifiers?|magnifying|lantern|holiday decorations/i, not: /light therapy|hair removal|\bcam\b|exhaust/i,
+    key: 'solar-lights', title: /\bsolar\b(?!.*\b(panels?|generator|charger|battery|fountain|pump|skimmer|shower|power)\b).*\b(lights?|lanterns?|lamps?|decor|gifts?|stakes?)\b/i, things: ['solar lights', 'solar lantern', 'solar light'], match: /solar (powered )?(lights?|lanterns?|lamps?)|landscape path lights/i, not: /flashlight|string|zapper|mosquito/i,
+    question: 'Does it still shine late at night, and how bright is it?',
+    titles: ['How long does {the} stay on at night?', '{name}: light, hours[, rain] and setup', 'How bright {is} {the} after dark?'],
+    open: 'The yard getting dark and the light coming on by itself.',
+    tests: [
+      ['Leave it in full sun for a day. Note when it comes on and when it goes out.', 'A clock beside it both times.'],
+      ['Do the same after a cloudy day.', 'How many hours are left.'],
+      ['Film it at dusk and in full darkness from ten feet away.', 'What you can really see by its light.'],
+      ['Push it into the ground or mount it with a timer running.', 'The minutes, and whether it stands straight.'],
+      ['Spray it with water for a minute, if the maker says that it can take rain.', 'Whether water gets in.'],
+      ['Look at it by day.', 'The color and the material, with your hand beside it for size.'],
+    ],
+    compare: 'A plug-in or battery light in the same spot.',
+    care: 'Only call it waterproof if the maker does. Keep strong beams away from the neighbors’ windows.',
+  },
+  {
+    key: 'magnifier', things: ['magnifying glass', 'magnifying lamp', 'magnifier'], match: /magnifiers?\b|magnifying/i, not: /mirror/i,
+    question: 'Can you really read small print with it?',
+    titles: ['Can you read small print with {the}?', '{name}: lens, light and reach', 'How clear is the lens of {the}?'],
+    open: 'The small print on a food label turning large and clear.',
+    tests: [
+      ['Hold it over the small print on a food label.', 'The label with and without it, from the same spot.'],
+      ['Slide a ruler under the lens, from the middle to the edge.', 'Whether the lines bend.'],
+      ['Read one whole page with it.', 'How often you have to move the lens or the page.'],
+      ['Switch the light on and off in a dim room, if it has one.', 'The page both times.'],
+      ['Set it up where you would use it and move the arm or stand.', 'Whether it stays where you leave it.'],
+    ],
+    compare: 'The magnifier in your phone.',
+    care: 'Cover the lens when you aren’t using it, because sunlight through it can start a fire. Don’t say that it helps with an eye condition.',
+  },
+  {
+    key: 'lights', things: ['floor lamp', 'table lamp', 'desk lamp', 'strip lights|strip light', 'string lights', 'outdoor lights', 'pathway lights', 'spotlights', 'cabinet lights|cabinet lighting', 'Christmas lights|tree lights', 'flashlight', 'grow lights', 'lamp', 'light'], match: /\blamps?\b|\b(flash|spot|flood)?lights?\b(?! (gr[ae]y|blue|brown|pink|green|oak|wood|weight))|lighting|lantern|holiday decorations/i, not: /light therapy|hair removal|\bcam\b|exhaust/i,
     question: 'How bright is it in a real room?',
-    titles: ['How bright {is} {the}?', '{name}: light, colors and setup', '{Is} {the} bright enough to read by?'],
+    titles: ['How bright {is} {the}[ after dark]?', '{name}: light, colors[, controls] and setup', '{Is} {the} bright enough to read by?'],
     open: 'A dark room, then the light comes on.',
     tests: [
       ['Hold your finger on the phone screen until its brightness locks. Then film the same corner with the light off, on low and on high.', 'All three pictures.'],
@@ -1706,7 +1922,7 @@ export const FAMILIES = [
       ['Push it lightly, or shake it if it’s portable.', 'Whether it wobbles.'],
     ],
     compare: 'The light you use there now.',
-    care: 'Keep strong beams out of people’s eyes. Cover a magnifying lens when you aren’t using it, because sunlight through it can start a fire.',
+    care: 'Keep strong beams out of people’s eyes. If you hang lights up high, have someone hold the ladder, and outside use only lights that are made for rain.',
   },
 
   // ---- fitness, hobbies, children ----
@@ -1714,7 +1930,7 @@ export const FAMILIES = [
     key: 'fitness', things: ['treadmill', 'walking pad', 'weight bench', 'dumbbells|dumbbell', 'trampoline', 'vibration plate', 'exercise bike', 'rowing machine', 'workout equipment'],
     match: /treadmill|walking pad|elliptical|exercise bike|rowing|(weight|adjustable) bench|dumbbell|kettlebell|trampoline|vibration plat|strength training|pull.?up/i, not: /assault bike seat/i,
     question: 'Is it sturdy, and how much space does it take?',
-    titles: ['How sturdy {is} {the}?', '{name}: wobble, noise and storage', 'How much space does {the} need?'],
+    titles: ['How sturdy {is} {the}[ in real use]?', '{name}: wobble, noise[, setup] and storage', 'How much space does {the} need?'],
     open: 'Someone using it at a normal pace, with the whole thing in the picture.',
     tests: [
       ['Use it for five minutes at a pace or weight you’d really use.', 'The side view, so that any wobble shows.'],
@@ -1729,7 +1945,7 @@ export const FAMILIES = [
   {
     key: 'e-ride', things: ['electric bike', 'electric scooter'], match: /e-?bikes?\b|electric (bike|fat bike|bicycle|scooter)|\bscooters?\b/i,
     question: 'How far does it go, and does it climb hills?',
-    titles: ['How far does {the} go?', '{name}: hills, brakes and range', 'Can {the} climb a steep hill?'],
+    titles: ['How far does {the} go[ on one charge]?', '{name}: hills, brakes and range', 'Can {the} climb a steep hill?'],
     open: 'It climbing the steepest street you know.',
     tests: [
       ['Ride a route you know from full to empty.', 'The distance on a map, and the weather that day.'],
@@ -1759,7 +1975,7 @@ export const FAMILIES = [
   {
     key: 'music', things: ['drum set', 'digital piano', 'keyboard piano|piano keyboard', 'keyboard', 'guitar'], match: /\bpianos?\b|arranger keyboard|drums?\b|guitar|ukulele/i,
     question: 'Is it good enough to learn on?',
-    titles: ['Can you learn on {the}?', '{name}: feel, sound and size', 'How loud {is} {the} with headphones?'],
+    titles: ['Can you learn on {the}[ at home]?', '{name}: feel, sound[, lessons] and size', 'How loud {is} {the} with headphones?'],
     open: 'Hands playing it, close up.',
     tests: [
       ['Play the same simple thing softly and then loudly.', 'How it reacts to your hands.'],
@@ -1774,7 +1990,7 @@ export const FAMILIES = [
   {
     key: 'rug', things: ['washable rug', 'area rug', 'door mat|doormat', 'rug'], match: /\brugs?\b|door ?mats?\b|runner rug/i, not: /cleaner/i,
     question: 'Does it lie flat, and does it survive the washer?',
-    titles: ['Does {the} lie flat?', '{name}: creases, grip and washing', 'How thick {is} {the} really?'],
+    titles: ['Does {the} lie flat[ by the next day]?', '{name}: creases, grip[, stains] and washing', 'How thick {is} {the} really[ up close]?'],
     open: 'The rug unrolling across the floor.',
     tests: [
       ['Unroll it and film the same corner right away, after an hour and the next day.', 'Whether the edges and creases stay up.'],
@@ -1787,9 +2003,9 @@ export const FAMILIES = [
     care: 'Mention it if you had to use a pad to stop it from slipping.',
   },
   {
-    key: 'baby-gear', things: ['convertible car seat', 'car seat', 'bottle washer', 'bottle sterilizer|sterilizer', 'bottle warmer', 'stroller', 'high chair', 'bassinet', 'crib'], match: /car seats?\b|steriliz|bottle (washer|warmer)|\bstrollers?\b|high chair|bassinet|\bcribs?\b/i,
+    key: 'baby-gear', things: ['convertible car seat', 'car seat', 'bottle washer', 'bottle sterilizer|sterilizer', 'bottle warmer', 'stroller wagon|wagon stroller', 'stroller', 'high chair|highchair', 'bassinet', 'crib'], match: /car seats?\b|steriliz|bottle (washer|warmer)|\bstrollers?\b|high ?chair|bassinet|\bcribs?\b/i, not: /\b(dogs?|cats?|pets?)\b/i,
     question: 'How much work is it every day?',
-    titles: ['How much work {is} {the}?', '{name}: setup, cleaning and space', 'How hard {is} {the} to set up?'],
+    titles: ['How much work {is} {the}[ every day]?', '{name}: setup, cleaning[, one-hand use] and space', 'How hard {is} {the} to set up[ alone]?'],
     open: 'It being used with one hand.',
     tests: [
       ['Set it up exactly as the manual says, with a timer running.', 'Each step. With a car seat, show that it moves less than an inch where the belt goes through.'],
@@ -1806,7 +2022,7 @@ export const FAMILIES = [
 export const GENERAL = {
   key: 'general', things: [],
   question: 'Is it as good as it looks in the photos?',
-  titles: ['What {is} {the} like up close?', '{name}: size, setup and first use', 'What to know about {the}'],
+  titles: ['What {is} {the} like up close[ and in use]?', '{name}: size, setup[, cleaning] and first use', 'What to know about {the}[ before you buy]'],
   open: 'It doing its main job, in your hands or in your home.',
   tests: [
     ['Show it next to something everyone knows, such as a phone, a mug or a door.', 'Its real size.'],

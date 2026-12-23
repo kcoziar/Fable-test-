@@ -25,6 +25,7 @@ export const ASSUMPTIONS = {
   campaignBonus: 0.10, // smallest bonus a Creator Connections campaign may offer
   returns: 0.07, // share of orders sent back, which cancels the commission
   returnsFlagged: 0.25, // same, when Amazon shows "Frequently returned item"
+  salesTax: 0.075, // average US sales tax, which you pay on top of the price
   resale: 0.4, // share of the price you get back by selling the product after filming (a guess: change it to yours)
   daysUntilLive: 45, // approval, shipping, filming and Amazon's review
   payback: 6, // a purchase must pay for itself within this many months
@@ -43,6 +44,10 @@ const BULKY = /mattress(?! (pad|topper|cover|protector))|bed frame|\bvanity\b|we
 const HEALTH = /red light|led (face )?mask|light therapy|massag|tens unit|blood pressure|posture|pain relief|supplement|weight loss|hair (re)?growth|acne|snor|thermometer|heating pad|compression|ipl\b|hair removal|water filter|air purifier|humidifier|pregnan|orthopedic/i;
 const KIDS = /\bkids?\b|toddler|\bbaby\b|infant|\bcrib\b|stroller|car seat|children/i;
 
+// Few people buy these used, so nothing comes back after filming.
+const KEEPERS = /mattress|pillow|\b(bed|queen|king|cotton) sheets?\b|sheets? set|toothbrush|flosser|shaver|grooming kit|\b(beard|hair|body|nose)\b[^,|]{0,25}\b(trimmer|clipper)|bidet|toilet seat|softener|salt pellets|(water|shower ?head) filt|car seat(?! cover)/i;
+const PETS = /\b(dog|cat|pet)s?\b/i;
+
 // A video earns less every month. Its first n months together bring in what this many full months would.
 export const fullMonths = (n) => (1 - (1 - FADE) ** n) / FADE;
 
@@ -51,8 +56,25 @@ export const fullMonths = (n) => (1 - (1 - FADE) ** n) / FADE;
 export const earned = (sales, { rate, bonus = 0, months, bonusMonths = ASSUMPTIONS.campaignMonths }) => sales
   * (rate * fullMonths(months) + bonus * fullMonths(Math.min(months, bonusMonths)));
 
+// What an experienced creator's video would have earned by now. `predicted` and `extra` are the first
+// month's commission and campaign bonus. The bonus counts from the day you accepted the campaign
+// until the day it ends.
+const MONTH = 2.63e9;
+export function expectedSoFar({ liveOn, predicted, extra = 0, since, ends }, now = Date.now()) {
+  const live = Date.parse(`${liveOn}T12:00:00`);
+  const at = (day, otherwise) => (day ? Math.max(0, (Date.parse(`${day}T12:00:00`) - live) / MONTH) : otherwise);
+  const months = Math.max(0, (now - live) / MONTH);
+  return predicted * fullMonths(months) + extra * Math.max(0, fullMonths(Math.min(months, at(ends, Infinity))) - fullMonths(at(since, 0)));
+}
+
+// What a video earned, against what was expected of it. While its campaign income is missing, or there's no
+// campaign on record to expect any from, only the normal commission is compared.
+export const resultOf = (v, now) => (v.fromCampaign == null || !v.extra
+  ? { predicted: expectedSoFar({ ...v, extra: 0 }, now), actual: v.earned }
+  : { predicted: expectedSoFar(v, now), actual: v.earned + v.fromCampaign });
+
 // Months until it has earned `cost`, or Infinity when it fades before that.
-const monthsToEarn = (cost, monthly) => {
+export const monthsToEarn = (cost, monthly) => {
   const left = 1 - (cost * FADE) / monthly;
   return left > 0 ? Math.log(left) / Math.log(1 - FADE) : Infinity;
 };
@@ -100,8 +122,8 @@ export function videoRoom(p, seen, live = seen + ASSUMPTIONS.daysUntilLive * DAY
   return room;
 }
 
-// Chance that a decent video holds a spot. Nobody publishes this. Audits of creators' libraries
-// find that 40-57% of all videos hold no spot at all, so even an open gallery is not a sure thing.
+// Chance that a decent video holds a spot. Nobody publishes this. In one early test about 40% of
+// 1,000 videos held no spot at all, so even an open gallery is not a sure thing.
 // Full galleries rotate, but the better a product sells, the more creators have filmed it, so the
 // odds shrink with sales and improve where new videos are getting in.
 export function spotChance(room, bought = 1000) {
@@ -159,7 +181,11 @@ export function scoreProduct(p, {
   const base = earn(rate);
   const campaign = earn(rate + bonus);
 
-  const cost = p.price * (1 - resale); // what filming it costs you once you have resold it
+  const kind = `${(p.title || '').slice(0, 90)} ${p.category || ''} ${p.type || ''}`;
+  const keeps = KEEPERS.test(kind) && !PETS.test(kind);
+  const cost = p.price * (1 + ASSUMPTIONS.salesTax - (keeps ? 0 : resale)); // what filming it costs you once you have resold it
+  const filling = room.taken < TOP_SPOTS && room.takenWhenLive >= TOP_SPOTS;
+  const avoid = p.dontBuy || (filling ? 'filling' : null); // a reason not to buy it, whatever it might earn
   const sales = units.likely * p.price;
   const listedDays = daysListed(p.asin, now);
   const scored = {
@@ -182,14 +208,14 @@ export function scoreProduct(p, {
     campaign,
     perSale: { base: p.price * rate, campaign: p.price * (rate + bonus) },
     cost,
+    keeps,
+    avoid,
     // What is left of a year's expected earnings after paying for the product, without and with a campaign.
     gain: { base: earned(sales, { rate, months: ASSUMPTIONS.year }) - cost, campaign: earned(sales, { rate, bonus, months: ASSUMPTIONS.year }) - cost },
     // Months until the expected earnings cover that cost.
     payback: { base: monthsToEarn(cost, base.likely), campaign: monthsToEarn(cost, campaign.likely) },
-    // The lowest campaign bonus at which buying it pays for itself in time.
-    needs: sales > 0 ? Math.max(0, cost / (sales * fullMonths(ASSUMPTIONS.payback)) - rate) : Infinity,
-    // Sales credited to you that cover the full price, if you keep the product.
-    salesToCover: { base: Math.ceil(1 / (rate * (1 - returns))), campaign: Math.ceil(1 / ((rate + bonus) * (1 - returns))) },
+    // The lowest campaign bonus at which buying it pays for itself in time. Infinity: don't buy it at any bonus.
+    needs: sales > 0 && !avoid && hasRoom({ room }) ? Math.max(0, cost / (sales * fullMonths(ASSUMPTIONS.payback)) - rate) : Infinity,
     listedDays,
     ageDays: Math.floor((now - seen) / DAY), // how old the check is
   };
@@ -198,24 +224,26 @@ export function scoreProduct(p, {
   return scored;
 }
 
+export const hasRoom = (s) => s.room.state === 'open' || s.room.state === 'nearly';
+
 // buy:      worth paying for on the base commission alone
 // campaign: worth paying for only once a Creator Connections campaign for it has accepted you
 // own:      film it if you already have it or can borrow it
 // skip:     leave it
 function verdict(s) {
   if (s.returnedBadge || s.room.state === 'closed' || s.unavailable) return 'skip';
-  if (s.base.likely < ASSUMPTIONS.worthFilming) return 'skip';
-  if (s.room.state === 'open' || s.room.state === 'nearly') {
+  if (hasRoom(s) && !s.avoid) {
     if (s.payback.base <= ASSUMPTIONS.payback) return 'buy';
     if (s.payback.campaign <= ASSUMPTIONS.payback) return 'campaign';
   }
-  return 'own';
+  return s.base.likely < ASSUMPTIONS.worthFilming ? 'skip' : 'own';
 }
 
 export function flags(s) {
   const text = (s.title || '').slice(0, 90); // later words are keyword stuffing
   const list = [];
   if (s.returnedBadge) list.push('returned');
+  if (s.dontBuy) list.push(s.dontBuy);
   if (s.room.state === 'none') list.push('noBrandVideo');
   if (s.room.brandVideos >= 4) list.push('manyBrandVideos');
   if ((s.variants || 1) >= 16) list.push('manyVariants');
@@ -224,11 +252,12 @@ export function flags(s) {
   if (!s.rateKnown) list.push('rateGuess');
   if ((s.offers || 1) >= 3) list.push('manySellers');
   if (BULKY.test(`${text} ${s.type || ''}`)) list.push('bulky');
+  if (s.keeps) list.push('keeps');
   if (HEALTH.test(text)) list.push('healthClaims');
   if (KIDS.test(text)) list.push('kids');
   if ((s.trend ?? 0) >= 0.25) list.push('rising');
   if ((s.trend ?? 0) <= -0.2) list.push('fading');
-  if (s.room.recent >= 3 && s.room.state !== 'full') list.push('fillingFast');
+  if (s.avoid === 'filling' || (s.room.recent >= 3 && s.room.state !== 'full')) list.push('fillingFast');
   return list;
 }
 
@@ -251,13 +280,14 @@ export function rankProducts(products, options = {}) {
 // estimate by that. A few videos earn most of the money, so a small number of results says little:
 // up to 20 videos you count as a beginner, and it takes about 100 to settle.
 export const CALIBRATE_FROM = 20;
+const LUCKY = 10; // one video counts for at most ten times its estimate, or a single hit would lift all the others
 export function calibrate(results) {
   const start = ASSUMPTIONS.beginner;
-  const used = results.filter((r) => r.predicted > 0 && r.actual >= 0);
+  const used = results.filter((r) => r.predicted > 0 && Number.isFinite(r.actual)); // returns can make an amount negative
   if (used.length < CALIBRATE_FROM) return { scale: start, videos: used.length, ready: false };
-  const actual = used.reduce((t, r) => t + r.actual, 0);
+  const actual = used.reduce((t, r) => t + Math.min(r.actual, LUCKY * r.predicted), 0);
   const predicted = used.reduce((t, r) => t + r.predicted, 0);
-  // Stay near the start while there are few videos, so a single lucky hit does not double every estimate.
+  // Stay near the start while there are few videos.
   const trust = used.length / (used.length + 30);
   const scale = Math.min(5, Math.max(0.05, start + (actual / predicted - start) * trust));
   return { scale, videos: used.length, ready: true };

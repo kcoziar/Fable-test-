@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buyers, videoRoom, spotChance, scoreProduct, rankProducts, calibrate, fullMonths, earned, ASSUMPTIONS } from '../engine/score.js';
+import { buyers, videoRoom, spotChance, scoreProduct, rankProducts, calibrate, fullMonths, earned, expectedSoFar, resultOf, ASSUMPTIONS } from '../engine/score.js';
 import { matchType, windowIndex, peak, ahead } from '../engine/season.js';
 import { rateKey, RATES } from '../engine/rates.js';
-import { pack, unpack, shortTitle } from '../engine/pack.js';
+import { pack, unpack, shortTitle, dontBuy } from '../engine/pack.js';
 import { roomOf, ROOMS } from '../engine/rooms.js';
 import { listedAround, listedLabel, daysListed } from '../engine/listed.js';
 import { spend } from '../engine/budget.js';
@@ -115,6 +115,38 @@ test('big and heavy things are marked', () => {
   for (const title of ['Mattress Topper 3 Inch', 'Mattress Protector', 'Cordless Drill', 'Vanity-free mirror'].slice(0, 3)) assert.ok(!bulky(title), title);
 });
 
+test('things few people buy used bring nothing back', () => {
+  const back = (title, type) => 1 + ASSUMPTIONS.salesTax - score({ title, type }).cost / 100;
+  for (const title of ['Queen Mattress in a Box', 'Reading Pillow with Arms', 'Beard and Hair Trimmer', 'Electric Toothbrush', 'Bidet Toilet Seat', 'Water Softener Salt Pellets', 'Queen Sheets Set']) assert.ok(Math.abs(back(title)) < 1e-9, title);
+  for (const title of ['Cordless Drill', 'Hedge Trimmer', 'Dog Grooming Kit and Hair Clippers', 'Photo Printer with 118 Sheets', 'Car Seat Covers']) assert.ok(Math.abs(back(title) - ASSUMPTIONS.resale) < 1e-9, title);
+  assert.ok(score({ title: 'Queen Mattress in a Box' }).flags.includes('keeps'));
+});
+
+test('some products are never worth buying, whatever the numbers say', () => {
+  assert.equal(score({ bought: 20000 }).verdict, 'buy');
+  for (const reason of ['bare', 'woot', 'slow']) {
+    const s = score({ bought: 20000, dontBuy: reason });
+    assert.equal(s.verdict, 'own'); assert.equal(s.needs, Infinity); assert.ok(s.flags.includes(reason));
+  }
+  // Two creators a month ago and three more since: by the time your video is live, the spots are gone
+  const filling = score({ bought: 20000, row: influencer('2026-12-10', 4), videoBadge: 5 });
+  assert.equal(filling.room.state, 'nearly'); assert.equal(filling.avoid, 'filling'); assert.equal(filling.verdict, 'own');
+});
+
+test('tools without a battery and products sold by Woot are recognized', () => {
+  for (const title of ['Pole Saw for DeWALT 20V MAX Battery', 'Brad Nailer, 18 Ga., Tool Only', 'Pole Saw for Tree Trimming (Bare Tool)', 'Shop Vac, Battery Not Included', 'Chainsaw (Battery and Charger Not Included)']) assert.equal(dontBuy({ title }), 'bare', title);
+  for (const title of ['Cordless Drill with 2 Batteries and Charger', 'Battery Charger for Cars', 'Pressure Washer, 2 Batteries Included', 'Solar Lights, No Wiring Needed']) assert.equal(dontBuy({ title }), null, title);
+  assert.equal(dontBuy({ title: 'Mini Projector', seller: 'Woot' }), 'woot');
+  assert.equal(unpack(pack(product({ dontBuy: 'slow' }))).dontBuy, 'slow');
+  assert.equal(unpack(pack(product())).dontBuy, null);
+});
+
+test('a product that only a campaign makes worthwhile is not hidden', () => {
+  const s = score({ price: 40, bought: 3000, productGroup: 'pc' }); // 0.5% without a campaign, 10.5% with one
+  assert.ok(s.base.likely < ASSUMPTIONS.worthFilming);
+  assert.equal(s.verdict, 'campaign');
+});
+
 test('a product without price or sales is not scored', () => {
   assert.equal(score({ price: null }).usable, false);
   assert.equal(score({ bought: null }).usable, false);
@@ -145,13 +177,36 @@ test('ranking compares with the typical product', () => {
   assert.deepEqual(rankProducts([], { asOf: NOW }).list, []);
 });
 
+test('a campaign bonus is only expected from the day it was accepted until it ends', () => {
+  const now = Date.parse('2027-07-01T12:00:00'); const month = (from, to) => (Date.parse(`${to}T12:00:00`) - Date.parse(`${from}T12:00:00`)) / 2.63e9;
+  const video = { liveOn: '2027-01-01', predicted: 10, extra: 30 }; const all = fullMonths(month('2027-01-01', '2027-07-01'));
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} and ${b}`);
+  near(expectedSoFar({ ...video, extra: undefined }, now), 10 * all);
+  near(expectedSoFar(video, now), 40 * all);
+  near(expectedSoFar({ ...video, since: '2026-12-01', ends: '2027-09-01' }, now), 40 * all);
+  near(expectedSoFar({ ...video, since: '2027-03-01', ends: '2027-05-01' }, now), 10 * all + 30 * (fullMonths(month('2027-01-01', '2027-05-01')) - fullMonths(month('2027-01-01', '2027-03-01'))));
+  near(expectedSoFar({ ...video, ends: '2026-12-20' }, now), 10 * all);
+});
+
+test('campaign income only counts once you’ve entered it', () => {
+  const now = Date.parse('2027-07-01T12:00:00'); const video = { liveOn: '2027-01-01', predicted: 10, extra: 30, earned: 12 };
+  assert.deepEqual(resultOf(video, now), { predicted: expectedSoFar({ ...video, extra: 0 }, now), actual: 12 });
+  assert.deepEqual(resultOf({ ...video, fromCampaign: 0 }, now), { predicted: expectedSoFar(video, now), actual: 12 });
+  assert.deepEqual(resultOf({ ...video, fromCampaign: 40 }, now), { predicted: expectedSoFar(video, now), actual: 52 });
+  // Campaign income without a campaign on record has nothing to be compared with
+  assert.deepEqual(resultOf({ ...video, extra: undefined, fromCampaign: 40 }, now), { predicted: expectedSoFar({ ...video, extra: 0 }, now), actual: 12 });
+});
+
 test('own results change the estimates slowly', () => {
   const results = (n, actual) => Array.from({ length: n }, () => ({ predicted: 10, actual }));
   assert.deepEqual(calibrate(results(5, 100)), { scale: 0.5, videos: 5, ready: false });
   const some = calibrate(results(30, 20)).scale; const many = calibrate(results(300, 20)).scale;
   assert.ok(some > 0.5 && some < many && many < 2);
   assert.ok(calibrate(results(30, 0)).scale < 0.5);
+  assert.equal(calibrate(results(30, -1)).videos, 30); // returned products can cost more than the video earned
   assert.ok(Math.abs(calibrate(results(30, 5)).scale - 0.5) < 1e-9);
+  // One video that earned 200 times its estimate doesn't lift all the others
+  assert.ok(calibrate([...results(29, 5), { predicted: 10, actual: 2000 }]).scale < 0.7);
 });
 
 test('product type from the title', () => {
@@ -208,9 +263,11 @@ test('listing date from the product code', () => {
 
 test('spends a budget on the best set, not the best single product', () => {
   const s = (asin, price, earn) => ({ asin, price, cost: price * 0.6, base: { likely: 0 }, campaign: { likely: earn / 6 }, gain: { base: -price * 0.6, campaign: earn - price * 0.6 } });
-  const result = spend(100, [s('big', 100, 200), s('a', 50, 150), s('b', 50, 140), s('loser', 20, 5)]);
+  const all = [s('big', 100, 200), s('a', 50, 150), s('b', 50, 140), s('loser', 20, 5)];
+  const result = spend(110, all);
   assert.deepEqual(result.list.map((p) => p.asin), ['a', 'b']);
-  assert.equal(result.price, 100);
+  assert.ok(Math.abs(result.price - 107.5) < 1e-9);
+  assert.equal(spend(100, all).list.length, 1, 'sales tax counts too');
   assert.ok(Math.abs(result.net - 230) < 1e-9);
   assert.deepEqual(spend(10, [s('big', 100, 200)]).list, []);
 });
@@ -231,7 +288,7 @@ test('the product file is clean', { skip }, () => {
   const seasons = JSON.parse(fs.readFileSync(new URL('../app/data/seasons.json', import.meta.url)));
   assert.ok(rows.length > 1000);
   assert.equal(new Set(rows.map((r) => r.asin)).size, rows.length);
-  const allowed = new Set(['asin', 'title', 'brand', 'price', 'bought', 'rate', 'group', 'type', 'category', 'room', 'variants', 'sellers', 'badge', 'brandVideos', 'row', 'returned', 'unavailable', 'from', 'checked']);
+  const allowed = new Set(['asin', 'title', 'brand', 'price', 'bought', 'rate', 'group', 'type', 'category', 'room', 'variants', 'sellers', 'badge', 'brandVideos', 'row', 'returned', 'unavailable', 'dontBuy', 'from', 'checked']);
   for (const r of rows) {
     for (const key of Object.keys(r)) assert.ok(allowed.has(key), `${key} should not be shipped`);
     for (const v of r.row) assert.match(v, /^[bicau]\d*(@\d{4}-\d\d-\d\d)?$/);

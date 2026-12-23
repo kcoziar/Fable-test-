@@ -13,7 +13,7 @@ import { rankProducts, videoRoom } from '../engine/score.js';
 import { matchType } from '../engine/season.js';
 import { rateKey } from '../engine/rates.js';
 import { guessBrandVideos, cleanBrand, brandFromTitle } from '../engine/parse.js';
-import { pack } from '../engine/pack.js';
+import { pack, dontBuy } from '../engine/pack.js';
 
 const [checkedFile, cardsFile, date] = process.argv.slice(2);
 if (!checkedFile || !cardsFile || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
@@ -28,7 +28,8 @@ const asOf = new Date(`${date}T00:00:00Z`);
 
 const LOWEST_RATING = 4.0; // below this, returns eat the commission
 const LOWEST_TO_BUY = 4.2; // for products you would spend money on
-const NOT_FOR_VIDEO = /shock collar/i; // Amazon rejects videos that promote violence against animals
+// Gun lights and dog fences are no subject for a first video, and no filming plan fits spare parts.
+const NOT_FOR_VIDEO = /shock collar|electric fence for dogs|dog.{0,12}fence|tactical.{0,30}(green|red) (beam|laser)|head only|soft starter/i;
 
 const pages = new Map();
 for (const line of fs.readFileSync(checkedFile, 'utf8').split('\n')) {
@@ -52,6 +53,15 @@ for (const line of fs.readFileSync(checkedFile, 'utf8').split('\n')) {
 }
 
 const all = [...pages.values()];
+// "Bought in past month" looks back 30 days, the sales rank shows today. When a product ranks ten times
+// worse than others with the same badge, it has probably stopped selling.
+const main = (p) => p.ranks?.[0];
+const peers = Map.groupBy(all.filter((p) => main(p) && p.bought), (p) => `${main(p).category} ${p.bought}`);
+const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+for (const p of all) {
+  const same = main(p) && p.bought ? peers.get(`${main(p).category} ${p.bought}`) : [];
+  p.dontBuy = dontBuy(p) || (same.length >= 5 && main(p).rank >= 10 * middle(same.map((x) => main(x).rank)) ? 'slow' : null);
+}
 // Judged at an experienced creator's results, so the stricter rating also covers what becomes worth buying as you improve.
 const { list } = rankProducts(all, { seasons, asOf, scale: 1 });
 const left = { rating: 0, sameListing: 0, notForVideo: 0 };

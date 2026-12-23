@@ -32,14 +32,14 @@ test.before(async () => {
 test.after(async () => { await browser?.close(); server?.close(); });
 
 // Runs inside the page, before the app
-function pretend({ stored = {}, mode = 'cloud', fail = null, delay = 0 }) {
+function pretend({ stored = {}, mode = 'cloud', fail = null, broken = null, delay = 0 }) {
   const data = {}; for (const [k, v] of Object.entries(stored)) data[k] = { ...v };
   const watchers = []; window.calls = []; window.saved = []; window.db = data;
   const send = (name) => { for (const w of watchers) if (w.name === name) w.next({ docs: Object.entries(data[name] || {}).map(([id, d]) => ({ id, data: () => Object.freeze(structuredClone(d)) })), metadata: { fromCache: false } }); };
   const db = {
     collection: (name) => ({ onSnapshot(next) { watchers.push({ name, next }); setTimeout(() => send(name), delay); return () => {}; } }),
     doc: (p) => { const [name, id] = p.split('/'); return {
-      async set(v) { if (!/^[\w\-.~:@+]+$/.test(id)) throw Object.assign(new Error('bad id'), { code: 'invalid_argument' }); JSON.stringify(v, (k, x) => { if (x === undefined) throw new Error(`undefined at ${k}`); return x; }); (data[name] ||= {})[id] = structuredClone(v); send(name); },
+      async set(v) { if (broken) throw Object.assign(new Error('no'), { code: broken }); if (!/^[\w\-.~:@+]+$/.test(id)) throw Object.assign(new Error('bad id'), { code: 'invalid_argument' }); JSON.stringify(v, (k, x) => { if (x === undefined) throw new Error(`undefined at ${k}`); return x; }); (data[name] ||= {})[id] = structuredClone(v); send(name); },
       async delete() { delete data[name]?.[id]; send(name); } }; },
   };
   const page = (asin) => ({
@@ -97,10 +97,16 @@ test('choosing where you are changes the list and is remembered', { skip }, asyn
   const page = await open();
   await page.click('#stage-start');
   assert.match(await page.textContent('h1'), /already own/);
+  assert.match(await page.textContent('#picks-top'), /sign up for onsite commissions/);
   assert.equal(await page.inputValue('#pick-show'), 'own');
   assert.equal(await page.evaluate(() => window.db.prefs.main.stage), 'start');
+  // Buying anything is too early until you can join campaigns
+  await page.selectOption('#pick-show', 'worth');
+  assert.equal(await page.$('#budget'), null);
   await page.click('#stage-campaigns');
   assert.equal(await page.inputValue('#pick-show'), 'worth');
+  assert.ok(await page.isVisible('#budget'));
+  assert.match(await page.textContent('#picks-top'), /At 10% most campaigns must still run for about \d months/);
   await close(page);
   const again = await open('picks', { stored: { prefs: { main: { stage: 'approved' } } }, delay: 50 });
   await again.waitForFunction(() => document.querySelector('#stage-approved').getAttribute('aria-pressed') === 'true');
@@ -142,6 +148,43 @@ test('the first step leads to your order history', { skip }, async () => {
   await close(page);
 });
 
+test('a search looks beyond the list you are on', { skip }, async () => {
+  const page = await open();
+  await page.fill('#pick-q', 'mattress');
+  const said = await page.textContent('.elsewhere');
+  const n = parseInt(said, 10);
+  assert.ok(n > 3 && /in the whole list match/.test(said), said);
+  await page.click('.elsewhere button');
+  assert.equal(await page.inputValue('#pick-show'), 'all');
+  assert.equal(await page.inputValue('#pick-q'), 'mattress');
+  assert.equal(parseInt(await page.textContent('#picks-list h2'), 10), n);
+  await page.fill('#pick-q', 'no such thing');
+  assert.match(await page.textContent('#picks-list'), /Nothing matches/);
+  await close(page);
+});
+
+test('only products with a free spot', { skip }, async () => {
+  const page = await open();
+  await page.selectOption('#pick-show', 'own');
+  const before = parseInt(await page.textContent('#picks-list h2'), 10);
+  await page.check('#pick-free');
+  assert.ok(parseInt(await page.textContent('#picks-list h2'), 10) < before);
+  assert.ok((await page.$$eval('#picks-list .spotbox small', (all) => all.map((x) => x.textContent))).every((t) => /of 5 spots free/.test(t)));
+  await close(page);
+});
+
+test('messages show above an open panel', { skip }, async () => {
+  const page = await open();
+  await page.click('#picks-list .row .open');
+  await page.click('#sheet .save');
+  assert.equal(await page.textContent('#sheet > .toast.on'), 'Added to My videos.');
+  assert.ok(await page.evaluate(() => { const r = document.querySelector('#sheet > .toast').getBoundingClientRect(); return document.querySelector('#sheet').contains(document.elementFromPoint(r.left + 2, r.top - 2)) && r.top > 0 && r.bottom <= innerHeight; }));
+  await page.click('text=Not for me');
+  assert.match(await page.textContent('body > .toast.on'), /Hidden/);
+  assert.equal(await page.$('#sheet > .toast.on'), null);
+  await close(page);
+});
+
 test('products that need a bigger bonus are listed by the bonus they need', { skip }, async () => {
   const page = await open();
   await page.selectOption('#pick-show', 'bonus');
@@ -154,14 +197,15 @@ test('products that need a bigger bonus are listed by the bonus they need', { sk
 
 test('filters, budget, spreadsheet and hiding', { skip }, async () => {
   const page = await open();
+  await page.click('#stage-campaigns');
   const before = await page.textContent('#picks-list h2');
-  await page.fill('#pick-q', 'mattress');
+  await page.fill('#pick-q', 'pressure washer');
   assert.notEqual(await page.textContent('#picks-list h2'), before);
   assert.ok((await page.$$('#picks-list .row')).length > 0);
   await page.fill('#pick-q', '');
   await page.fill('#budget', '300');
   await page.click('.budget button');
-  assert.match(await page.textContent('#budget-out h2'), /products? for \$/);
+  assert.match(await page.textContent('#budget-out h2'), /products? for \$\d+ with sales tax/);
   const profit = await page.textContent('#budget-out p');
   await page.fill('#resale', '60');
   await page.press('#resale', 'Tab');
@@ -170,10 +214,18 @@ test('filters, budget, spreadsheet and hiding', { skip }, async () => {
   await page.fill('#resale', '40');
   await page.press('#resale', 'Tab');
   await page.waitForFunction((old) => document.querySelector('#budget-out p').textContent === old, profit);
+  // What you've ordered already isn't suggested again
+  const chosen = await page.getAttribute('#budget-out .row', 'data-asin');
+  await page.click('#budget-out .row .save');
+  await page.click('#nav a[href="#videos"]');
+  await page.selectOption(`#step-${chosen}`, 'ordered');
+  await page.click('#nav a[href="#picks"]');
+  await page.waitForSelector('#budget-out .row');
+  assert.equal(await page.$(`#budget-out .row[data-asin="${chosen}"]`), null);
   await page.click('#picks-list .listhead button');
   await page.waitForFunction(() => window.saved.length === 1);
   const file = await page.evaluate(() => window.saved[0]);
-  assert.match(file.data, /^Product code,Product,Brand/);
+  assert.match(file.data, /^\uFEFFProduct code,Product,Brand/); // the mark tells Excel how to read the letters
   assert.equal(file.data.split('\r\n').length - 1, parseInt(before, 10));
   const first = await page.getAttribute('#picks-list .row', 'data-asin');
   await page.click('#picks-list .row .open');
@@ -199,20 +251,121 @@ test('a video from saved to earning', { skip }, async () => {
   assert.equal(v.status, 'live');
   assert.match(v.liveOn, /^\d{4}-\d\d-\d\d$/);
   assert.match(await page.textContent('#videos-top'), /\$43|\$42/);
-  await page.click('.video button:has-text("Remove")');
+  await page.dblclick('.video button:has-text("Remove")'); // a double tap only asks
+  assert.equal(await page.getAttribute('.video .btn.small', 'aria-label').then((t) => /^Remove .+ for good\?$/.test(t)), true);
+  assert.ok(await page.evaluate((a) => window.db.videos[a], asin));
+  await page.waitForTimeout(750);
   await page.click('.video button:has-text("Remove for good?")');
   await page.waitForFunction((a) => !window.db.videos[a], asin);
   await close(page);
 });
 
+test('holding Enter down removes only one video', { skip }, async () => {
+  const videos = Object.fromEntries(['live', 'film', 'film'].map((status, i) => [`B0TESTAAA${i}`, { title: `Lamp ${i}`, status, added: i }]));
+  const page = await open('videos', { stored: { videos } });
+  await page.locator('.video .btn.small').first().focus();
+  await page.keyboard.down('Enter');
+  for (let i = 0; i < 45; i++) { await page.waitForTimeout(33); await page.keyboard.down('Enter'); }
+  await page.keyboard.up('Enter');
+  assert.equal(await page.locator('.video').count(), 2);
+  assert.equal(await page.evaluate(() => document.activeElement.localName), 'select');
+  await close(page);
+});
+
 test('an earnings report updates the totals', { skip }, async () => {
-  const page = await open('videos', { stored: { videos: { B0TEST0001: { title: 'Grill', status: 'live', added: 1, earned: 5, liveOn: '2026-01-01', predicted: 2 } } } });
+  const page = await open('videos', { stored: { videos: {
+    B0TEST0001: { title: 'Grill', status: 'live', added: 1, earned: 5, liveOn: '2026-01-01', predicted: 2 },
+    B0TEST0003: { title: 'Fan', status: 'live', added: 1, liveOn: '2026-01-01', predicted: 2 },
+    B0TEST0004: { title: 'Hose', status: 'film', added: 1, predicted: 2 },
+  } } });
   await page.waitForSelector('#step-B0TEST0001');
   await page.setInputFiles('#report-file', { name: 'r.csv', mimeType: 'text/csv', buffer: Buffer.from('Fee report\nCategory,Name,ASIN,Ad Fees($)\nGarden,"Grill, big",B0TEST0001,"$1,010.50"\nGarden,Grill,B0TEST0001,-10.50\nHome,Lamp,B0TEST0002,3\n') });
   await page.waitForSelector('#report button');
-  assert.match(await page.textContent('#report'), /1 of them are in My videos/);
+  assert.match(await page.textContent('#report'), /\$1,000 from 2 products. 1 of them is in My videos.1 live video has no amount in the file and will count as \$0/);
+  assert.match(await page.textContent('#said'), /^The file has \$1,000 from 2 products/);
   await page.click('text=Replace the totals');
   await page.waitForFunction(() => window.db.videos.B0TEST0001.earned === 1000);
+  assert.equal(await page.evaluate(() => window.db.videos.B0TEST0003.earned), 0);
+  assert.equal(await page.evaluate(() => window.db.videos.B0TEST0004.earned), undefined);
+  await close(page);
+});
+
+test('Amazon’s report without product codes is matched by name', { skip }, async () => {
+  const washer = 'Westinghouse ePX3100s Electric Pressure Washer, 2100 Max PSI'; const live = { status: 'live', added: 1, liveOn: '2026-01-01', predicted: 2 };
+  const page = await open('videos', { stored: { videos: {
+    B0TEST0001: { title: washer, ...live, campaign: 0.1, extra: 7 }, B0TEST0003: { title: 'Acme 20-inch Fan', ...live }, B0TEST0004: { title: 'Acme Garden Hose', ...live, earned: 3 },
+  } } });
+  await page.waitForSelector('#step-B0TEST0001');
+  const cells = (...x) => x.join('\t');
+  await page.setInputFiles('#report-file', { name: 'r.csv', mimeType: 'text/csv', buffer: Buffer.from(`\uFEFF${[
+    cells('Product Title', 'Clicks', 'Commission Rate', 'Items Shipped Earnings', 'Total Earnings'),
+    cells(`${washer} 1.76 GPM, 12" wand`, '1,204', '3.00%', '$1,250.50', '$1,240.50'),
+    cells('Acme 20-inch Fan', '3', '–', '–', '–'), cells('Acme Garden Hose', '2', '–', '–', '–'),
+    cells('Storefront', '9', '0.00%', '$0.00', '$0.00'), cells('Others', '14', '2.10%', '$8.20', '$8.20')].join('\r\n')}`) });
+  await page.waitForSelector('#report button');
+  assert.match(await page.textContent('#report'), /small amounts up as “Others”, \$8.20 here. 2 live videos without an amount of their own will get about \$4.10 each/);
+  await page.click('text=Replace the totals');
+  await page.waitForFunction(() => window.db.videos.B0TEST0001.earned === 1240.5);
+  assert.equal(await page.evaluate(() => window.db.videos.B0TEST0003.earned), 4.1);
+  // Campaign income has a report of its own and is typed in
+  await page.fill('#fromCampaign-B0TEST0001', '300');
+  await page.press('#fromCampaign-B0TEST0001', 'Tab');
+  await page.waitForFunction(() => window.db.videos.B0TEST0001.fromCampaign === 300);
+  assert.match(await page.textContent('#videos-top'), /\$1,550earned so far/);
+  await page.setInputFiles('#report-file', { name: 'c.csv', mimeType: 'text/csv', buffer: Buffer.from('Campaign title,Clicks,Shipped items,Revenue,Commission rate,Commission income\nSpring washers,20,2,$200,10%,$20\n') });
+  await page.waitForFunction(() => /lists campaigns, not products/.test(document.querySelector('#report').textContent));
+  await close(page);
+});
+
+test('campaign income that is already in the report isn’t counted twice', { skip }, async () => {
+  const live = { status: 'live', added: 1, liveOn: '2026-01-01', predicted: 2 };
+  const page = await open('videos', { stored: { videos: {
+    B0TEST0001: { title: 'Acme Cordless Pressure Washer', ...live, campaign: 0.1, extra: 7 }, B0TEST0002: { title: 'Acme Retractable Hose Reel', ...live, campaign: 0.1, extra: 7 }, B0TEST0003: { title: 'Acme Fan', ...live },
+  } } });
+  await page.waitForSelector('#step-B0TEST0001');
+  const bring = async (washer, answer) => {
+    await page.setInputFiles('#report-file', { name: 'r.csv', mimeType: 'text/csv', buffer: Buffer.from([['Product Title', 'Items Shipped Revenue', 'Items Returned Revenue', 'Total Earnings'],
+      ['Acme Cordless Pressure Washer', '$1,100.00', '$100.00', washer], ['Acme Retractable Hose Reel', '$200.00', '$0.00', '$6.00'], ['Acme Fan', '$100.00', '$0.00', '$3.00']].map((r) => r.join('\t')).join('\n')) });
+    await page.waitForFunction((t) => document.querySelector('#report').textContent.includes(t), answer);
+  };
+  const saved = () => page.evaluate(() => Object.fromEntries(Object.entries(window.db.videos).map(([a, v]) => [a, [v.earned, v.fromCampaign]])));
+  // Normal commission only: the app asks for the rest
+  await bring('$30.00', 'Campaign income doesn’t seem to be in this report');
+  await page.click('text=Replace the totals');
+  await page.waitForFunction(() => window.db.videos.B0TEST0001.earned === 30);
+  assert.deepEqual(await saved(), { B0TEST0001: [30, undefined], B0TEST0002: [6, undefined], B0TEST0003: [3, undefined] });
+  // $130 on $1,000 of sales is more than any normal rate, so the bonus is in it
+  await bring('$130.00', 'Campaign income is already in these amounts');
+  await page.click('text=Replace the totals');
+  await page.waitForFunction(() => window.db.videos.B0TEST0001.fromCampaign === 100);
+  assert.deepEqual(await saved(), { B0TEST0001: [30, 100], B0TEST0002: [6, 0], B0TEST0003: [3, undefined] });
+  await bring('$130.00', 'Campaign income is already in these amounts');
+  await page.click('text=Add to the totals');
+  await page.waitForFunction(() => window.db.videos.B0TEST0001.fromCampaign === 200);
+  assert.deepEqual(await saved(), { B0TEST0001: [60, 200], B0TEST0002: [12, 0], B0TEST0003: [6, undefined] });
+  assert.match(await page.textContent('#videos-top'), /\$278earned so far/);
+  await close(page);
+});
+
+test('a change that can’t be saved is reported where you are', { skip }, async () => {
+  const page = await open('picks', { broken: 'permission_denied' });
+  await page.click('#picks-list .row .save');
+  await page.waitForFunction(() => /could not be saved/.test(document.querySelector('body > .toast.on')?.textContent));
+  assert.match(await page.textContent('#status'), /The last change could not be saved, so it was undone/);
+  assert.equal(await page.textContent('#picks-list .row .save'), 'Save');
+  await page.click('#picks-list .row .open');
+  await page.click('#sheet .save');
+  await page.waitForFunction(() => /could not be saved/.test(document.querySelector('#sheet > .toast.on')?.textContent));
+  assert.equal(await page.textContent('#sheet .save'), 'Save');
+  await close(page);
+});
+
+test('the first three videos are counted toward approval', { skip }, async () => {
+  const page = await open('videos', { stored: { prefs: { main: { stage: 'start' } }, videos: { B0TEST0001: { title: 'Grill', status: 'film', added: 1, predicted: 2 } } } });
+  await page.waitForSelector('#step-B0TEST0001');
+  assert.match(await page.textContent('#videos-top'), /0 of 3uploaded for your approval/);
+  await page.selectOption('#step-B0TEST0001', 'uploaded');
+  assert.match(await page.textContent('#videos-top'), /1 of 3uploaded for your approval/);
   await close(page);
 });
 
@@ -231,6 +384,38 @@ test('campaigns are ranked, edited and removed', { skip }, async () => {
   await page.click('.camp[data-asin="B0TESTAAAA"] >> text="Edit"');
   await page.click('text=Remove campaign');
   await page.waitForFunction(() => !window.db.campaigns.B0TESTAAAA);
+  // A campaign that pays less doesn't replace a better one, but newer details of the same one are taken over
+  await page.fill('#camp-text', 'B0H5YWS7J9 10% ends Dec 31, 2099');
+  await page.click('text=Rank them');
+  assert.match(await page.textContent('.toast.on'), /left out because you already have a better one/);
+  assert.equal(await page.evaluate(() => window.db.campaigns.B0H5YWS7J9.bonus), 0.12);
+  await page.fill('#camp-text', 'B0H5YWS7J9 12% ends Dec 31, 2099 budget left $900');
+  await page.click('text=Rank them');
+  await page.waitForFunction(() => window.db.campaigns.B0H5YWS7J9.budgetLeft === 900);
+  assert.equal(await page.evaluate(() => window.db.campaigns.B0H5YWS7J9.own), true);
+  await page.fill('#camp-text', '12% ends Dec 31, 2099 https://a.co/d/abc1234');
+  await page.click('text=Rank them');
+  assert.match(await page.textContent('.toast.on'), /No product code found/);
+  await close(page);
+});
+
+test('an accepted campaign gives the video its bonus until it ends', { skip }, async () => {
+  const page = await open('campaigns', { stored: { campaigns: { B0H5YWS7J9: { bonus: 0.12, ends: '2099-12-31', own: false, added: 1 } } } });
+  const line = '.camp[data-asin="B0H5YWS7J9"]';
+  await page.waitForSelector(line);
+  await page.click(`${line} .done`);
+  assert.equal(await page.textContent(`${line} .done`), 'Accepted');
+  const v = await page.evaluate(() => window.db.videos.B0H5YWS7J9);
+  assert.equal(v.campaign, 0.12); assert.equal(v.ends, '2099-12-31'); assert.match(v.since, /^\d{4}-\d\d-\d\d$/);
+  assert.ok(Math.abs(v.extra / v.predicted - 0.12 / 0.03) < 0.01, 'the bonus is kept apart from the normal commission');
+  await page.click('#nav a[href="#videos"]');
+  assert.match(await page.textContent('.video .what'), /campaign pays 12% extra until Dec 31, 2099/);
+  await page.selectOption('#step-B0H5YWS7J9', 'ordered');
+  await page.click('#nav a[href="#campaigns"]');
+  assert.match(await page.textContent(`${line} strong`), /^Film it$/);
+  await page.click(`${line} .done`);
+  await page.waitForFunction(() => !window.db.campaigns.B0H5YWS7J9.accepted);
+  assert.equal(await page.evaluate(() => window.db.videos.B0H5YWS7J9.campaign), undefined);
   await close(page);
 });
 
@@ -261,6 +446,25 @@ test('live checks ask first, then scan, save and show results', { skip }, async 
   await close(page);
 });
 
+test('turning on live checks from a product leads back to it', { skip }, async () => {
+  for (const width of [320, 1240]) {
+    const page = await open('picks', { stored: { prefs: { main: { stage: 'campaigns' } } } }, width);
+    const asin = await page.evaluate(() => [...document.querySelectorAll('#picks-list .row')].map((r) => r.dataset.asin).find((a) => !/[389]$/.test(a)));
+    await page.click(`.row[data-asin="${asin}"] .open`);
+    const title = await page.textContent('#sheet-title');
+    await page.click('.sheet-foot button:has-text("Recheck")');
+    await page.click('#sheet >> text="Keep them off"');
+    assert.equal(await page.textContent('#sheet-title'), title);
+    await page.click('.sheet-foot button:has-text("Recheck")');
+    await page.click('#sheet .go');
+    await page.waitForFunction((a) => document.getElementById('sheet-title').textContent === `Acme Test Grill ${a}`, asin);
+    await page.waitForFunction(() => document.querySelector('#sheet > .toast.on')?.textContent === 'Up to date.');
+    await page.waitForTimeout(250); // it slides in
+    assert.ok(await page.evaluate(() => document.querySelector('.sheet-foot').getBoundingClientRect().top - document.querySelector('#sheet > .toast').getBoundingClientRect().bottom) >= 8, 'the buttons stay free');
+    await close(page);
+  }
+});
+
 test('a broken connection is explained and stops the scan', { skip }, async () => {
   const page = await open('find', { fail: 'server_not_connected', stored: { prefs: { main: { live: true } } } });
   await page.fill('#links', 'B0TEST0001 B0TEST0002 B0TEST0003 B0TEST0004 B0TEST0005 B0TEST0006');
@@ -273,6 +477,8 @@ test('a broken connection is explained and stops the scan', { skip }, async () =
 
 test('typing the numbers in needs no connection', { skip }, async () => {
   const page = await open('find', { mode: 'none' });
+  await page.fill('#links', 'https://a.co/d/abc1234');
+  assert.match(await page.textContent('.way:has(#links)'), /no product code in that link/);
   await page.fill('#h-link', 'https://www.amazon.com/Acme/dp/B0TEST0007?th=1');
   await page.fill('#h-title', 'Acme cordless pressure washer');
   await page.fill('#h-price', '120');
@@ -299,6 +505,7 @@ test('the plan follows your numbers and keeps them', { skip }, async () => {
   const before = await page.textContent('#plan-out figcaption');
   await page.fill('#plan-videosPerWeek', '20');
   assert.notEqual(await page.textContent('#plan-out figcaption'), before);
+  assert.match(await page.textContent('.answer'), /At 20 new videos a week you wouldn’t reach \$30,000 a month within three years/);
   await page.waitForFunction(() => window.db.prefs?.main.plan.videosPerWeek === 20);
   assert.equal(await page.inputValue('#plan-videosPerWeek'), '20');
   await page.focus('.plot svg'); await page.keyboard.press('ArrowLeft');

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Outlier finder</title>
-<meta name="claude:search" content="Finds products worth filming for the Amazon Influencer Program: items that sell well and still have a free creator video spot. Ranks more than 1,300 products by expected commission with and without a Creator Connections campaign, and gives a filming plan for each. Also ranks campaigns, tracks videos and earnings, and forecasts monthly income.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Finds products worth filming for the Amazon Influencer Program: items that sell well and still have a free creator video spot. Ranks more than 1,400 products by expected commission with and without a Creator Connections campaign, and gives a filming plan for each. Also ranks campaigns, tracks videos and earnings, and forecasts monthly income.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@600&display=swap">
@@ -30,8 +30,9 @@
   <p>Prices and sales figures are from the day each product was checked and change all the time. Amounts are estimates, not promises. This tool isn’t connected with Amazon.</p>
   <p id="saved-in"></p>
 </footer>
-<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
-<div id="toast" role="status"></div>
-<script type="module" src="app/main.js"></script>
+<dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-in"></div><div class="toast" role="status"></div></dialog>
+<div class="toast" role="status"></div>
+<p id="said" class="unseen" role="status"></p>
+<script type="module" src="app/main.js" onerror="document.querySelector('#main h1').textContent='The page didn’t load completely. Check your connection and reload it.'"></script>
 </body>
 </html>

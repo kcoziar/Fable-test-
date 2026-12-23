@@ -11,7 +11,7 @@ It's written for someone who is just starting. You don't need to know any of the
 | Picks | Products in the best order for where you are now: not approved yet, approved, or able to join campaigns. Enter a budget and it chooses what to buy |
 | Find | Checks new products live, reads your Amazon order history to show what you already own, or takes numbers you type in |
 | Campaigns | Paste Creator Connections campaigns and see which ones deserve a video, after the cost of the product |
-| Videos | Follows each video from idea to earnings, and adjusts the estimates to your own results |
+| Videos | Follows each video from idea to earnings, reads Amazon's earnings report, and adjusts the estimates to your own results |
 | Plan | Shows what your number of videos a week could bring in, month by month, at three levels |
 | Guide | How the program works, what gets videos rejected, what to film when, tax basics and sources |
 
@@ -19,20 +19,20 @@ Every product opens a panel with its numbers, the room left for your video, warn
 
 ## What the first count found
 
-On December 23, 2026, 1,513 product pages were checked for a free creator spot:
+On December 23, 2026, 1,718 product pages were checked for a free creator spot:
 
 | Where the products came from | With a free spot |
 |---|---|
 | Best-seller lists | 9 of 528 (2%) |
-| Searches for fast sellers that are less well known | 136 of 440 (31%) |
-| Hot New Releases lists | 251 of 545 (46%) |
+| Searches for fast sellers that are less well known | 169 of 539 (31%) |
+| Hot New Releases lists | 301 of 651 (46%) |
 
 So the best sellers are the wrong place to look, and new releases the right one.
 
 ## How far to trust the numbers
 
 - **The order is worth more than the dollars.** Nobody publishes what share of a product's buyers one video gets. That share is an estimate. With it, a library filmed from the better half of the list earns about what one well-documented creator reports.
-- **Beginners count as half.** That’s a judgment: the few published beginner numbers come to between a fifth and three fifths of that creator’s income per video. After 20 videos of your own, your results take over.
+- **Beginners count as half.** That’s a judgment: the few published beginner numbers come to between a fifth and three fifths of that creator’s income per video. Once 20 videos of your own have been live for two months, your results take over.
 - **Amounts are averages.** Most videos earn less and a few earn far more.
 - **Nothing here is a promise.** [docs/research.md](docs/research.md) has every source, what is measured, what is a guess and what nobody knows.
 
@@ -55,7 +55,7 @@ To work on the app, copy the three files in `app/data/` from the private page.
 | Folder | What's in it |
 |---|---|
 | `index.html`, `app/` | The page. One file per screen, no build step and no libraries |
-| `engine/` | The rules, shared by the page and the command line: reading a product page, seasons, commission rates, scores, budgets, campaigns, the plan and the filming plans |
+| `engine/` | The rules, shared by the page and the command line: reading product pages and earnings reports, seasons, commission rates, scores, budgets, campaigns, the plan and the filming plans |
 | `cli/` | Turns saved product pages into the list the app loads |
 | `data/` | The searches used for the first list, and how demand moves through the year (worked out from Google Trends) |
 | `docs/` | The evidence |

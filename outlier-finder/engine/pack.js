@@ -29,6 +29,14 @@ export function categoryOf(crumbs = []) {
   return VAGUE.test(leaf) ? `${above}: ${leaf}` : leaf;
 }
 
+// Reasons never to advise buying a product, however good its numbers look:
+//   bare  it comes without the battery it needs. The title often says so at its very end, or only
+//         as "for DeWALT 20V Battery".
+//   woot  Woot sells it, and a brand's campaign doesn't pay on another seller's sales.
+//   slow  its sales rank says that sales have dropped. Only cli/build-data.mjs can tell.
+const BARE = /\b(bare tool|tool only|no battery|without (a )?battery|battery sold separately|batter(y|ies)( (and|&) charger)?[ ,-]*(is |are )?not included)\b|\bfor (dewalt|milwaukee|makita|ryobi)\b.{0,12}\bbattery\b/i;
+export const dontBuy = (p) => p.dontBuy || (BARE.test(p.title || '') ? 'bare' : /^woot\b/i.test(p.seller || '') ? 'woot' : null);
+
 export function pack(p) {
   const r = {
     asin: p.asin,
@@ -48,6 +56,7 @@ export function pack(p) {
     row: (p.row || []).map((v) => `${LETTER[v.maker] || 'u'}${v.seconds || ''}${v.uploaded ? `@${v.uploaded}` : ''}`),
     returned: p.returnedBadge || undefined,
     unavailable: p.unavailable || undefined,
+    dontBuy: dontBuy(p) || undefined,
     from: p.from || undefined,
     checked: p.checked || undefined,
   };
@@ -76,6 +85,7 @@ export function unpack(r) {
     }),
     returnedBadge: Boolean(r.returned),
     unavailable: Boolean(r.unavailable),
+    dontBuy: r.dontBuy || null,
     from: r.from || null,
     checked: r.checked || null,
   };

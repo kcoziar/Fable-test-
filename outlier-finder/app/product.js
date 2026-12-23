@@ -1,14 +1,15 @@
 // How one product looks in a list, and the panel that explains it.
 
 import {
-  h, svg, button, link, copyButton, openSheet, closeSheet, toast, price, money, count, percent, plural, shortDate, monthName,
+  h, svg, button, link, copyButton, openSheet, closeSheet, toast, price, money, count, percent, plural, shortDate, monthName, ymd,
 } from './ui.js';
 import * as store from './store.js';
 import * as data from './data.js';
 import { checkPage, COST } from './scan.js';
-import { ASSUMPTIONS, TOP_SPOTS } from '../engine/score.js';
+import { ASSUMPTIONS, TOP_SPOTS, hasRoom } from '../engine/score.js';
 import { RATES } from '../engine/rates.js';
 import { brief } from '../engine/brief.js';
+import { daysNeeded } from '../engine/campaigns.js';
 
 export const amazonUrl = (asin) => `https://www.amazon.com/dp/${asin}?psc=1`;
 export const isAsin = (id) => /^[A-Z0-9]{10}$/.test(id || '');
@@ -45,8 +46,15 @@ export function when(s) {
 
 // The campaign bonus that would make buying it worthwhile, when that is something campaigns really pay.
 export function fromBonus(s) {
-  const roomy = s.room.state === 'open' || s.room.state === 'nearly';
-  return s.usable && roomy && s.needs <= 0.3 ? percent(Math.max(ASSUMPTIONS.campaignBonus, Math.ceil(s.needs * 100) / 100)) : null;
+  return s.usable && s.verdict !== 'skip' && hasRoom(s) && s.needs <= 0.3 ? percent(Math.max(ASSUMPTIONS.campaignBonus, Math.ceil(s.needs * 100) / 100)) : null;
+}
+
+// "148 more days at 10%, 101 at 15% or 80 at 20%": how long a campaign must still run before buying pays off
+export function howLong(s) {
+  const rates = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4].map((bonus) => [bonus, daysNeeded(s, bonus)]).filter(([, days]) => days).slice(0, 3);
+  if (rates.length > 1 && rates.every(([, days]) => days === rates[0][1])) return `at least ${rates[0][1]} more days`;
+  const words = rates.map(([bonus, days], i) => `${days}${i ? '' : ' more days'} at ${percent(bonus)}`);
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words.at(-1)}` : words[0];
 }
 
 const multiple = (s) => (s.multiple >= 1.5 ? `${s.multiple >= 10 ? Math.round(s.multiple) : s.multiple.toFixed(1)}× the typical product` : null);
@@ -75,12 +83,23 @@ export function row(s, { main = 'campaign', action = saveButton(s), note } = {})
 
 // ---- saving ----
 
-// The estimate is kept without the adjustment to your own results, so those can be judged by it later.
-export function saveVideo(s, bonus = store.get('campaigns', s.asin)?.bonus) {
-  const pay = bonus ? s.rate + bonus : s.rate;
-  store.change('videos', s.asin, (old) => old || {
-    title: s.title, price: s.price, status: 'film', added: Date.now(), campaign: bonus || undefined,
-    predicted: s.usable ? (s.units.likely * s.price * pay) / data.ownResults().scale : null, // as if you were an experienced creator
+// What an experienced creator's video would earn in its first month at this rate. Your own results are
+// judged by it later, so it leaves out the adjustment for them.
+const firstMonth = (s, rate) => (s?.usable ? (s.units.likely * s.price * rate) / data.ownResults().scale : null);
+
+export function saveVideo(s) {
+  store.change('videos', s.asin, (old) => old || { title: s.title, price: s.price, status: 'film', added: Date.now(), predicted: firstMonth(s, s.rate) });
+  const campaign = store.get('campaigns', s.asin);
+  if (campaign?.accepted) setBonus(s.asin, campaign);
+}
+
+// Keeps a video's bonus in step with the campaign you accepted for it. Without a campaign it stops today.
+export function setBonus(asin, campaign) {
+  if (!store.all('videos').has(asin)) return;
+  store.change('videos', asin, (old) => {
+    if (campaign) return { ...old, campaign: campaign.bonus, since: old.since || campaign.accepted, ends: campaign.ends || null, extra: firstMonth(data.product(asin), campaign.bonus) };
+    const { campaign: bonus, since, ends, extra, ...rest } = old; const today = ymd();
+    return since && since < today ? { ...old, ends: ends && ends < today ? ends : today } : rest;
   });
 }
 export function saveButton(s) {
@@ -88,8 +107,8 @@ export function saveButton(s) {
   const b = button('', () => {
     if (saved()) {
       const v = store.get('videos', s.asin);
-      if (v.status !== 'film' || v.earned != null || v.note) { toast('It’s in My videos. Remove it there if you no longer want it.'); return; }
-      store.change('videos', s.asin, () => null);
+      if (v.status !== 'film' || v.earned != null) { toast('It’s in My videos. Remove it there if you no longer want it.'); return; }
+      store.change('videos', s.asin, (old) => (old && (old.status !== 'film' || old.earned != null) ? undefined : null)); // your lists may still be on their way
     } else { saveVideo(s); toast('Added to My videos.'); }
     paint();
   }, 'save');
@@ -99,6 +118,7 @@ export function saveButton(s) {
     b.setAttribute('aria-label', `${saved() ? 'Saved' : 'Save'}: ${s.title || s.asin}`);
   };
   paint();
+  b.repaint = paint; // a save that failed is undone
   return b;
 }
 
@@ -106,7 +126,7 @@ export function saveButton(s) {
 
 const VERDICTS = {
   buy: 'Worth buying, even on the normal commission',
-  campaign: 'Buy it once a campaign accepts you',
+  campaign: 'Buy it after you accept a campaign for it',
   own: 'Film it if you have it or can borrow it',
   skip: 'Leave this one',
 };
@@ -116,17 +136,21 @@ function verdictReason(s) {
   if (!s.usable) return 'Amazon didn’t show a price or sales figure. Add them under Find more, or check again later.';
   const months = (n) => (n > 60 ? 'more than five years' : `about ${plural(Math.max(1, Math.round(n)), 'month')}`);
   if (s.verdict === 'buy') return `It should pay for itself in ${months(s.payback.base)} and leave about ${money(s.gain.base)} after a year. A campaign would raise that to about ${money(s.gain.campaign)}.`;
-  if (s.verdict === 'campaign') return `With a 10% campaign it should pay for itself in ${months(s.payback.campaign)} and leave about ${money(s.gain.campaign)} after a year. Without one it ${Number.isFinite(s.payback.base) ? `would take ${months(s.payback.base)}` : 'never would'}, so don’t buy it before a campaign accepts you.`;
+  if (s.verdict === 'campaign') return `With a 10% campaign for six months it should pay for itself in ${months(s.payback.campaign)} and leave about ${money(s.gain.campaign)} after a year. Amazon pays about two months later. Without a campaign it ${Number.isFinite(s.payback.base) ? `would take ${months(s.payback.base)}` : 'never would'}, so don’t buy it before you’ve accepted one.`;
   if (s.verdict === 'own') {
+    if (s.avoid) return 'It’s worth a video if you have it. Don’t buy it, though: see “Good to know” below.';
     return s.room.state === 'full' || s.room.state === 'unclear'
       ? 'It sells, but there is no clear spot for your video. That’s fine when filming costs you nothing, and a poor reason to spend money.'
-      : fromBonus(s) ? `It’s worth a video if you have it. Buy it only if a campaign pays ${fromBonus(s)} or more.`
+      : fromBonus(s) ? `It’s worth a video if you have it. Buy it only if a campaign pays ${fromBonus(s)} or more and runs long enough: ${howLong(s)}.`
         : 'It’s worth a video, but buying it would leave you little or nothing.';
   }
   if (s.returnedBadge) return 'Amazon marks it as frequently returned. Every return cancels your commission.';
   if (s.unavailable) return 'It’s out of stock.';
   if (s.room.state === 'closed') return 'This brand’s galleries don’t show creator videos, so yours would hardly be seen.';
-  return `It would bring in less than ${Math.round(ASSUMPTIONS.worthFilming * 100)} cents a month, which isn’t worth the time it takes to film.`;
+  const cents = `less than ${Math.round(ASSUMPTIONS.worthFilming * 100)} cents a month`;
+  return s.campaign.likely >= 3
+    ? `On the normal commission it would bring in ${cents}. If you already have it and can accept a 10% campaign, film it: that would be about ${money(s.campaign.likely)} a month at first.`
+    : `It would bring in ${cents}, which isn’t worth the time it takes to film.`;
 }
 
 function roomText(s) {
@@ -148,32 +172,38 @@ function demandText(s) {
   const parts = [`${count(s.bought)}+ people bought it in the month before the check.`];
   if (s.change >= 1.2) parts.push(`Its better months are ahead: expect about ${s.change.toFixed(1)} times that in the months after you film.`);
   else if (s.change <= 0.8) parts.push(`That was a strong month. Expect about ${percent(s.change)} of that in the months after you film.`);
-  if (s.flags.includes('rising')) parts.push(`Searches for this kind of product grew ${percent(s.trend)} in a year.`);
-  if (s.flags.includes('fading')) parts.push(`Searches for this kind of product fell ${percent(-s.trend)} in a year.`);
+  if (s.flags?.includes('rising')) parts.push(`Searches for this kind of product grew ${percent(s.trend)} in a year.`);
+  if (s.flags?.includes('fading')) parts.push(`Searches for this kind of product fell ${percent(-s.trend)} in a year.`);
   return parts.join(' ');
 }
 
 const WARNINGS = {
+  bare: () => 'The battery and charger aren’t included, so don’t buy it to film. It only runs if you already have ones that fit.',
+  woot: () => 'Woot sells it right now, not the brand. A brand’s campaign doesn’t pay on another seller’s sales, so don’t buy it for a campaign.',
+  slow: () => 'It ranks far lower than other products with the same sales figure, so its sales have probably dropped. Don’t buy it to film.',
   manyBrandVideos: (s) => `The brand has ${s.room.brandVideos} videos of its own, and those play before yours.`,
   manyVariants: (s) => `It comes in ${s.variants} sizes and colors. You’re only paid when the shopper buys the exact one you tagged.`,
   holidaySpike: () => 'Holiday shopping lifted last month’s sales. The estimate already allows for the drop afterward.',
   newListing: (s) => `It was listed around ${s.listed}. New products can take off or vanish, so check that it’s still selling before you buy.`,
   rateGuess: () => 'The commission rate is a guess from its category. Your first earnings report shows the real one.',
   manySellers: () => 'Several sellers offer it. A campaign only pays when the shopper buys from the seller who runs the campaign.',
-  bulky: () => 'It’s big or heavy. Think about space, delivery and how you’d resell it.',
+  bulky: (s) => `It’s big or heavy. Think about space${s.keeps ? ' and delivery' : ', delivery and how you’d resell it'}.`,
+  keeps: () => 'Few people buy this kind of thing used, so the app counts no money back. Buy it only if you want to keep it.',
   healthClaims: () => 'Don’t make health or safety claims. Say what it does and what using it was like.',
   kids: () => 'A child may only be in the video together with an adult.',
-  fillingFast: () => 'Creators are filling the spots quickly. Count the videos again before you spend money.',
+  fillingFast: (s) => (s.avoid === 'filling' ? 'Creators are filling the spots quickly. All five will probably be taken before your video is live, so don’t buy it to film.'
+    : 'Creators are filling the spots quickly. Count the videos again before you spend money.'),
 };
 export const warnings = (s) => (s.flags || []).map((f) => WARNINGS[f]?.(s)).filter(Boolean);
 
 function numbers(s) {
   const item = (label, value, small) => h('div', h('dt', label), h('dd', value), h('dd.small', small));
-  const back = percent(1 - s.cost / s.price);
+  const back = percent(1 + ASSUMPTIONS.salesTax - s.cost / s.price);
+  const n = s.units.likely; const often = n >= 1.5 ? `about ${Math.round(n)} sales a month` : n >= 0.75 ? 'about 1 sale a month' : `about 1 sale every ${Math.round(1 / n)} months`;
   return h('dl.numbers',
-    item('Normal commission', `${money(s.base.likely)} a month at first`, `${money(s.perSale.base)} a sale at ${percent(s.rate, 2)}, from about ${s.units.likely < 1.5 ? plural(1, 'sale') : `${Math.round(s.units.likely)} sales`}`),
+    item('Normal commission', `${money(s.base.likely)} a month at first`, `${money(s.perSale.base)} a sale at ${percent(s.rate, 2)}, ${often}`),
     item('With a 10% campaign', `${money(s.campaign.likely)} a month at first`, `${money(s.perSale.campaign)} a sale`),
-    item('Filming it costs you', money(s.cost), `${price(s.price)}, less about ${back} when you resell it`),
+    item(s.verdict === 'buy' || s.verdict === 'campaign' ? 'Filming it costs you' : 'If you had to buy it', money(s.cost), `${price(s.price)} plus sales tax, ${s.keeps ? 'and few people buy it used' : `less about ${back} when you resell it`}`),
     item('Sales to cover that', `${Math.ceil(s.cost / (s.perSale.campaign * (1 - ASSUMPTIONS.returns)))} with a campaign`, `${Math.ceil(s.cost / (s.perSale.base * (1 - ASSUMPTIONS.returns)))} without`));
 }
 
@@ -191,11 +221,17 @@ function seasonStrip(s) {
 }
 
 function buyList(s) {
+  const where = `In Associates Central, open Promotions, then Creator Connections, and search for ${s.brand || 'the brand'}.`;
   return h('section', h('h3', 'Before you spend money'), h('ol',
-    h('li', s.verdict === 'campaign' ? `Search for ${s.brand || 'the brand'} in Creator Connections. Accept a campaign for this product that has at least 60 days left. No campaign, no purchase.` : `Search for ${s.brand || 'the brand'} in Creator Connections anyway. A campaign would raise each sale from ${money(s.perSale.base)} to ${money(s.perSale.campaign)} or more.`),
+    s.verdict === 'campaign' ? [
+      h('li', `${where} Accept a campaign for this product and paste it on the Campaigns page. Buy only if the answer there is “Accept, then buy it”. No campaign, no purchase.`),
+      h('li', `The campaign has to run long enough to earn back what you pay: ${howLong(s)}.`),
+      h('li', 'On the product page, look at “Sold by”. It should name the seller who runs the campaign, usually the brand. Other sellers’ sales pay no bonus.'),
+      h('li', 'If it’s your first campaign, buy only this one. Wait until Creator Connections shows income from it before you order more.'),
+    ] : h('li', `${where} A campaign would raise each sale from ${money(s.perSale.base)} to ${money(s.perSale.campaign)} or more.`),
     h('li', 'Open the product page and read the star rating and the worst reviews. If people send it back, you lose the commission.'),
     h('li', 'Count the creator videos again. If all five spots are taken now, leave it.'),
-    h('li', 'Check how you would resell it afterward, and that it hasn’t been recalled (cpsc.gov/Recalls).')));
+    h('li', `Check ${s.keeps ? '' : 'how you would resell it afterward, and '}that it hasn’t been recalled (cpsc.gov/Recalls).`)));
 }
 
 function filming(s) {
@@ -210,14 +246,14 @@ function filming(s) {
     h('p', h('b', 'Take care: '), b.care),
     h('h4', 'Titles to choose from'),
     h('ul.titles', b.titles.map((t) => h('li', h('span', t), copyButton(t)))),
-    h('p.small', 'Film for at least 30 seconds. Say out loud that you may earn a commission, and put it on screen. No prices, discounts or music.'));
+    h('p.small', `${b.tests.some((t) => /\b(overnight|hours?|days?|weeks?)\b/i.test(t.do.replace(/\b(every|by) day\b/gi, ''))) ? 'Some of these tests take hours or days, so start those first. ' : ''}Film for at least 30 seconds. Near the start, say “I earn a commission if you buy this” and show it on screen. With a campaign or a free product, say that too and show the word “Ad”. No prices, discounts or music.`));
 }
 
-export function openProduct(asin) {
+export function openProduct(asin, { checkNow = false } = {}) {
   const s = data.product(asin);
   if (!s) return;
   const real = isAsin(s.asin);
-  const again = button(`Recheck (${COST.page} credit)`, () => withLive(() => recheck(s, again)), 'quiet');
+  const again = button(`Recheck (${COST.page} credit)`, () => withLive(() => recheck(s, again), (yes) => openProduct(s.asin, { checkNow: yes })), 'quiet');
   openSheet({
     title: s.title || s.asin,
     body: [
@@ -235,6 +271,7 @@ export function openProduct(asin) {
     ],
     foot: [saveButton(s), real ? again : null, hideButton(s)],
   });
+  if (checkNow) again.click();
 }
 
 function hideButton(s) {
@@ -247,15 +284,15 @@ function hideButton(s) {
 }
 
 async function recheck(s, b) {
+  const label = b.textContent; let page = null; let problem = 'Amazon didn’t show this product page. It may have been removed.';
   b.disabled = true; b.textContent = 'Checking…';
-  try {
-    const page = await checkPage(s.asin);
-    if (!page) { toast('Amazon didn’t show this product page. It may have been removed.'); return; }
-    data.keep(page, s);
-    data.rescore();
-    openProduct(s.asin);
-    toast(page.price ? 'Up to date.' : 'Checked. Amazon hid the price, so the old one is still used.');
-  } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = `Recheck (${COST.page} credit)`; }
+  try { page = await checkPage(s.asin); } catch (e) { problem = e.message; }
+  b.disabled = false; b.textContent = label;
+  if (!page) { toast(problem); return; }
+  data.keep(page, s);
+  data.rescore();
+  if (b.isConnected) openProduct(s.asin); // unless you've moved on meanwhile
+  toast(page.price ? 'Up to date.' : 'Checked. Amazon hid the price, so the old one is still used.');
 }
 
 // ---- permission for live checks ----
@@ -268,9 +305,14 @@ export function liveNotice(accept, decline) {
     h('div.actions', button('Turn on live checks', accept, 'go'), button('Keep them off', decline, 'quiet')));
 }
 
-export function withLive(run) {
+// Asks once. back(yes) returns to the panel that asked; without it, the panel closes.
+export function withLive(run, back) {
   if (store.prefs().live) { run(); return; }
-  openSheet({
-    title: 'Live checks', body: liveNotice(() => { store.setPrefs({ live: true }); closeSheet(); run(); }, closeSheet),
-  });
+  const answer = (yes) => {
+    if (yes) store.setPrefs({ live: true });
+    if (back) { back(yes); return; }
+    closeSheet();
+    if (yes) run();
+  };
+  openSheet({ title: 'Live checks', body: liveNotice(() => answer(true), () => answer(false)) });
 }

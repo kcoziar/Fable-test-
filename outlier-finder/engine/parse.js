@@ -111,8 +111,8 @@ export function parseImageBlock(html) {
 
 // Amazon's "7 VIDEOS" badge counts up to 5 brand, 5 influencer and 10 customer videos, and it
 // only appears once the brand has a video of its own. When the brand's own list is not readable,
-// work out its size from the badge and the row below. On 486 pages where the answer was known this
-// was right 71% of the time and within one video 92% of the time.
+// work out its size from the badge and the row below. Where the answer was known, this
+// was right on 66% of 1,180 pages and within one video on 86%.
 export function guessBrandVideos(badge, row) {
   if (!badge) return 0;
   const count = (maker) => row.filter((v) => v.maker === maker).length;
@@ -254,6 +254,7 @@ export const LIGHT_RULES = {
   variants: { selector: '#twister-plus-inline-twister li[data-asin]', type: 'list', output: '@data-asin' },
   returned: '.ripers-hrr-badge-title',
   availability: '#availability',
+  seller: '#sellerProfileTriggerId',
 };
 
 // The answer to those rules -> the same record parseProductPage gives, or null for a page
@@ -276,6 +277,7 @@ export function fromLightCheck(found, asin) {
     variants: Math.max(1, variants),
     returnedBadge: Boolean(plainText(found.returned)),
     unavailable: /currently unavailable/i.test(found.availability || ''),
+    seller: plainText(found.seller) || null,
     videoBadge,
     brandVideos: guessBrandVideos(videoBadge, row),
     row,

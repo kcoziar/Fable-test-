@@ -1,7 +1,7 @@
 // Find more products: scan Amazon's new releases, search, check your own links, or type numbers in.
 
 import {
-  h, $, fill, button, select, field, percent, plural, count, toast, daysSince, longDate, repaint,
+  h, $, fill, button, select, field, percent, plural, count, toast, daysSince, longDate, repaint, say,
 } from './ui.js';
 import { readCsv } from './csv.js';
 import * as store from './store.js';
@@ -16,6 +16,7 @@ const FRESH = 14; // days before a product is worth checking again
 let form = { place: '', many: '20', q: '', min: '', max: '', many2: '20', links: '' };
 let run = null; // { title, stage, done, total, seen: [asin], failed, note, stop }
 let owned = null; // products read from an order history file
+const tried = new Set(); // products a scan has already looked at
 export const snapshot = () => ({ form, seen: run?.seen || [] });
 
 let jump = null; // a control another screen wants you to land on
@@ -86,12 +87,15 @@ function searchForm() {
 function linkForm() {
   const go = h('button.btn', { type: 'submit' });
   const box = h('textarea', { id: 'links', rows: 4, value: form.links, placeholder: 'https://www.amazon.com/dp/…', oninput: (e) => { form.links = e.target.value; paint(); } });
-  const paint = () => { const n = findAsins(form.links).length; go.textContent = n ? `Check ${plural(n, 'product')} (${n} ${n === 1 ? 'credit' : 'credits'} at most)` : 'Check'; go.disabled = !n; };
+  const help = h('p.small', { role: 'status' });
+  const paint = () => { const n = findAsins(form.links).length; go.textContent = n ? `Check ${plural(n, 'product')} (${n} ${n === 1 ? 'credit' : 'credits'} at most)` : 'Check'; go.disabled = !n; help.textContent = n || form.links.trim().length < 10 ? '' : NO_CODE; };
   paint();
   return block('Check products you found yourself', 'Paste Amazon links or product codes, as many as you like.',
     h('form', { onsubmit: (e) => { e.preventDefault(); const list = findAsins(form.links).map((asin) => ({ asin })); withLive(() => start('Your products', async () => list, list.length)); } },
-      field('Links or codes', box), go));
+      field('Links or codes', box), help, go));
 }
+// Links shared from the Amazon app are short ones without the code
+const NO_CODE = 'There’s no product code in that link. On the product page, scroll down to the product details, copy the code next to “ASIN” and paste it here. It usually starts with B0.';
 
 // ---- things you already bought ----
 
@@ -101,8 +105,8 @@ function orderForm() {
     const f = e.target.files[0];
     if (!f) return;
     const list = readOrders(await f.text());
-    if (!list.length) { fill(out, h('p', 'No products found in that file. Choose the file with “OrderHistory” in its name.')); return; }
-    owned = list; paintOrders(out);
+    if (!list.length) { fill(out, h('p', 'No products found in that file. Choose the file with “OrderHistory” in its name.')); say(out.textContent); return; }
+    owned = list; paintOrders(out); say(out.querySelector('p').textContent);
   } });
   if (owned) paintOrders(out);
   return block('Check what you’ve already bought', 'The cheapest videos are about things you own. On Amazon, open Account, then “Request your data”, and choose your orders. After a few days you’ll get an email with a zip file. Open it and choose Retail.OrderHistory.1.csv here.',
@@ -127,7 +131,7 @@ function paintOrders(out) {
   const known = owned.filter((o) => data.product(o.asin)?.usable);
   // More expensive things pay more a sale, and things bought long ago are more often gone from Amazon.
   const age = (o) => { const y = (Date.now() - Date.parse(o.day)) / 3.156e10; return Number.isFinite(y) ? Math.max(0, y) : 3; };
-  const rest = owned.filter((o) => !data.product(o.asin)).sort((a, b) => (b.price || 10) * 0.75 ** age(b) - (a.price || 10) * 0.75 ** age(a));
+  const rest = owned.filter((o) => !data.product(o.asin) && !tried.has(o.asin)).sort((a, b) => (b.price || 10) * 0.75 ** age(b) - (a.price || 10) * 0.75 ** age(a));
   const n = Math.min(40, rest.length);
   fill(out,
     h('p', `${plural(owned.length, 'product')} in the file. ${known.length ? `${known.length} already in your list.` : ''}`),
@@ -144,23 +148,23 @@ function handForm() {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
     const [asin] = findAsins(v.link);
-    if (!asin) { fill(out, h('p', 'That link has no product code in it. Copy the address of the product page.')); return; }
+    if (!asin) { fill(out, h('p', NO_CODE)); say(NO_CODE); return; }
     const creators = Number(v.creators); const brand = v.brandVideo === 'yes';
     const id = data.keep({
       asin, title: v.title.trim(), brand: null, price: Number(v.price), bought: Number(v.bought), rateKey: v.rate, crumbs: [], category: RATES[v.rate].label,
       variants: Number(v.variants) || 1, videoBadge: brand ? creators + 1 : 0, brandVideos: brand ? 1 : 0, row: Array.from({ length: creators }, () => ({ maker: 'influencer' })), returnedBadge: v.returned === 'on', unavailable: false,
     });
     data.rescore();
-    fill(out, h('ol.rows', row(data.product(id))), h('p.small', 'It’s in your list now.'));
+    fill(out, h('ol.rows', row(data.product(id))), h('p.small', 'It’s in your list now.')); say('It’s in your list now.');
   } },
   h('div.fields',
-    field('Link to the product page', h('input', { name: 'link', id: 'h-link', required: true })),
+    field('Product link or code', h('input', { name: 'link', id: 'h-link', required: true })),
     field('Name', h('input', { name: 'title', id: 'h-title', required: true, maxlength: 120 })),
     field('Price $', h('input', { name: 'price', id: 'h-price', type: 'number', min: 1, step: 0.01, required: true, inputmode: 'decimal' })),
     field('“Bought in past month”', h('select', { name: 'bought', id: 'h-bought' }, BADGES.map((b) => h('option', { value: b }, `${count(b)}+`)))),
     field('Category', h('select', { name: 'rate', id: 'h-rate', value: 'home' }, Object.entries(RATES).map(([k, r]) => h('option', { value: k }, `${r.label} (${percent(r.onsite, 2)})`)))),
     field('Sizes and colors', h('input', { name: 'variants', id: 'h-variants', type: 'number', min: 1, value: 1, inputmode: 'numeric' })),
-    field('Does the brand have a video?', h('select', { name: 'brandVideo', id: 'h-brand' }, h('option', { value: 'yes' }, 'Yes, “Videos” shows under the photos'), h('option', { value: 'no' }, 'No'))),
+    field('Does the brand have a video?', h('select', { name: 'brandVideo', id: 'h-brand' }, h('option', { value: 'yes' }, 'Yes'), h('option', { value: 'no' }, 'No')), 'Yes if “Videos” shows under the photos.'),
     field('Creator videos', h('select', { name: 'creators', id: 'h-creators' }, [0, 1, 2, 3, 4, 5].map((n) => h('option', { value: n }, n === 5 ? '5 or more' : n))), 'Scroll to the row of videos on the page and count those with a creator’s name.')),
   h('label.check', { for: 'h-returned' }, h('input', { type: 'checkbox', name: 'returned', id: 'h-returned' }), 'It says “Frequently returned item”'),
   h('button.btn', { type: 'submit' }, 'Work it out'));
@@ -187,24 +191,25 @@ async function start(title, getList, most) {
   if (run?.stop) { toast('A scan is still running.'); return; }
   const stop = new AbortController();
   run = { title, stage: 'list', done: 0, total: 0, seen: [], failed: 0, gone: 0, skipped: 0, note: null, stop };
-  paintRun();
+  paintRun(); say('Scanning…');
   $('find-run').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   try {
     const all = await getList(stop.signal);
-    const known = (item) => { const r = store.get('found', item.asin); return r?.checked && daysSince(r.checked) < FRESH; };
+    const known = (item) => { const r = data.product(item.asin); return r?.checked && daysSince(r.checked) < FRESH; };
     const old = all.filter(known); const todo = all.filter((x) => !known(x)).slice(0, most);
     run.skipped = old.length; run.seen.push(...old.map((x) => x.asin));
     run.total = todo.length; run.stage = 'pages';
     paintRun();
     await checkMany(todo, (item, page, error) => {
-      run.done++;
-      if (error) { if (error.code !== 'cancelled') run.failed++; } else if (!page) run.gone++; else { run.seen.push(item.asin); data.keep(page, item); }
+      run.done++; if (!error) tried.add(item.asin);
+      if (error) { if (error.code !== 'cancelled') { run.failed++; run.why = error.message; } } else if (!page) run.gone++; else { run.seen.push(item.asin); data.keep(page, item); }
       paintSoon();
     }, stop.signal);
     run.note = null;
   } catch (e) { run.note = e.message; }
   run.stage = 'done'; run.stop = null;
-  paintRun();
+  paintRun(); say([...document.querySelectorAll('#find-run .said, #find-run .problem')].map((p) => p.textContent).join(' '));
+  if (owned && $('orders')) paintOrders($('orders'));
 }
 
 // While a scan runs, results come in several times a second. Painting them in batches keeps the list still enough to use.
@@ -226,11 +231,12 @@ function showRun(box) {
   if (run.skipped) words.push(`${run.skipped} were checked in the last ${FRESH} days, so they cost nothing.`);
   if (blank) words.push(`${blank} without a price or sales figure.`);
   if (run.gone) words.push(`${run.gone} could not be opened.`);
-  if (run.failed) words.push(`${run.failed} failed. Scan again later to pick those up.`);
+  if (run.failed) words.push(`${run.failed} failed. ${run.why || ''}`);
+  if (!busy && !run.note && !run.total && !run.seen.length) words.push('Nothing found. Try other words, another category or a wider price range.');
   fill(box, h('div.run',
-    h('div.listhead', h('h2', run.title), busy ? button('Stop', () => { run.stop.abort(); toast('Stopping after the current ones.'); }, 'small') : null),
+    h('div.listhead', h('h2', run.title), busy ? button('Stop', () => { run.stop.abort(); toast('Stopping after the current ones.'); }, 'small', { id: 'scan-stop' }) : null),
     busy ? h('progress', { value: run.stage === 'list' ? null : run.done, max: run.total || 1, 'aria-label': 'Scan progress' }) : null,
-    h('p', { role: 'status' }, words.join(' ')),
+    h('p.said', words.join(' ')),
     run.note ? h('p.problem', run.note) : null,
     scoredOnes.length ? h('ol.rows', scoredOnes.map((s) => row(s))) : null));
 }
